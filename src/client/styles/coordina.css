@@ -128,8 +128,7 @@
   transform: translateY(1px);
 }
 
-/* Contador: `rounded-full px-1.5 text-[10px] font-bold`, `bg-amber-700 text-white`
-   (o `bg-brand-400` con tinta oscura en la activa) */
+/* Contador de borradores: ámbar en ambas pestañas. */
 .pestana-contador {
   background: #b45309;
   border-radius: 9999px;
@@ -138,11 +137,6 @@
   font-weight: 700;
   padding: 0 0.375rem;
 }
-.pestana-activa .pestana-contador {
-  background: var(--color-brand-400);
-  color: var(--on-accent);
-}
-
 /* ── Derecha: Board.tsx 2217 `ml-auto flex shrink-0 items-center justify-end gap-2 text-xs` ── */
 .cabecera-derecha {
   align-items: center;

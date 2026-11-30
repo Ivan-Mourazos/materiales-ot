@@ -41,10 +41,12 @@ export function Header({
           type="button"
           className="estado-chip glass-chip usuario-chip"
           onClick={onChangeUser}
-          title="Tu nombre queda apuntado en lo que crees, cambies o borres. Pulsa para cambiarlo."
+          title={userName
+            ? `${userName}. Tu nombre queda apuntado en lo que crees, cambies o borres. Pulsa para cambiarlo.`
+            : 'Tu nombre queda apuntado en lo que crees, cambies o borres. Pulsa para cambiarlo.'}
         >
           <UserAvatar name={userName} />
-          {userName || 'Sin nombre'}
+          <span className="cabecera-usuario-nombre">{userName || 'Sin nombre'}</span>
         </button>
         <StatusChip kind="database" state={databaseState} />
         <StatusChip kind="network" state={networkState} />
@@ -65,7 +67,7 @@ export function Header({
 
 function StatusChip({ kind, state }: { kind: 'database' | 'network'; state: ConnectionState }) {
   return (
-    <div className={`estado-chip glass-chip ${state}`} title={statusLabels[kind][state]}>
+    <div className={`estado-chip glass-chip cabecera-estado ${state}`} title={statusLabels[kind][state]}>
       <span className="estado-punto" aria-hidden="true" />
       {kind === 'database' ? <Database aria-hidden="true" /> : <Folder aria-hidden="true" />}
       {statusLabels[kind][state]}

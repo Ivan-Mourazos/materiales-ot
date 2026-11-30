@@ -122,12 +122,6 @@ html[data-estilo='hero'][data-theme='dark'] {
   --focus-ring: var(--hero-anillo);
 }
 
-/* ── Fondo liso ── */
-html[data-estilo='hero'] .glass-header {
-  background: var(--hero-fondo);
-  backdrop-filter: none;
-}
-
 /* ── Paneles y tarjetas: blancos, sin borde, muy redondeados ── */
 html[data-estilo='hero'] :is(.summary-panel, .of-card, .catalog-panel, .catalog-table-wrap, .model-card, .draft-card, .history-card) {
   border-radius: 14px;
@@ -244,10 +238,6 @@ html[data-estilo='hero'] .pestana-activa {
   box-shadow: var(--hero-sombra-pildora);
   color: var(--text);
   transform: none;
-}
-html[data-estilo='hero'] .pestana-activa .pestana-contador {
-  background: var(--color-brand-400);
-  color: var(--on-accent);
 }
 /* La categoría elegida en Modelos, también como píldora clara */
 html[data-estilo='hero'] .category-pill.active,
@@ -485,9 +475,6 @@ html[data-estilo='hero'] .who-are-you-option:hover {
 html[data-estilo='hero'] .who-are-you-option.is-current {
   box-shadow: 0 0 0 2px var(--hero-anillo);
 }
-html[data-estilo='hero'] .usuario-chip:hover {
-  background: var(--hero-relleno-encima);
-}
 @media (prefers-reduced-motion: reduce) {
   .who-are-you-option,
   .who-are-you-option:hover {
@@ -496,16 +483,118 @@ html[data-estilo='hero'] .usuario-chip:hover {
   }
 }
 
-/* ── Consultar stock desde cualquier pestaña (QuickStock.tsx) ── */
-.quick-stock-button kbd {
+/* ── Cabecera de CoordinaOT (d4a46da) ── */
+html[data-estilo='hero'] .cabecera {
+  --cabecera-relleno: var(--surface);
+  --cabecera-borde: var(--border);
+
+  background: var(--bg);
+  backdrop-filter: none;
+}
+
+html[data-estilo='hero'][data-theme='dark'] .cabecera {
+  --cabecera-relleno: var(--surface-2);
+  --cabecera-borde: var(--border-strong);
+}
+
+html[data-estilo='hero'] .cabecera :is(.pestana, .estado-chip, .cabecera-modo) {
+  height: 36px;
+  background: var(--cabecera-relleno);
+  border: 1px solid var(--cabecera-borde);
+  border-radius: 999px;
+  box-shadow: none;
+  transform: none;
+  transition: none;
+}
+
+html[data-estilo='hero'] .cabecera :is(.pestana, .estado-chip, .cabecera-modo):active:not(:disabled) {
+  transform: none;
+}
+
+html[data-estilo='hero'] .cabecera :is(.usuario-chip, .cabecera-modo):hover:not(:disabled) {
+  background: var(--hero-relleno);
+  border-color: var(--cabecera-borde);
+}
+
+html[data-estilo='hero'] .cabecera-pestanas {
+  flex-wrap: wrap;
+  flex-shrink: 1;
+  gap: 2px;
+}
+
+html[data-estilo='hero'] .cabecera-pestanas .pestana {
+  padding-inline: 0.625rem;
+}
+
+html[data-estilo='hero'] .cabecera-pestanas .pestana:not(.pestana-activa) {
+  background: transparent;
+  border-color: transparent;
+}
+
+.cabecera-pestanas [data-grupo-inicio] {
+  margin-inline-start: 10px;
+  position: relative;
+}
+
+.cabecera-pestanas [data-grupo-inicio]::before {
+  content: '';
+  position: absolute;
+  inset-block: 10px;
+  inset-inline-start: -7px;
+  border-inline-start: 1px solid var(--cabecera-borde);
+  pointer-events: none;
+}
+
+.cabecera-pestanas .pestana-contador {
+  min-inline-size: 1rem;
+  padding-inline: 0.25rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-estilo='hero'] .cabecera-derecha {
+  flex-wrap: wrap;
+  max-inline-size: 100%;
+}
+
+.cabecera-derecha .cabecera-estado {
+  inline-size: 10.25rem;
+}
+
+.cabecera-derecha .usuario-chip:not(.quick-stock-button) {
+  inline-size: 10rem;
+}
+
+.cabecera-usuario-nombre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cabecera-derecha :is(.usuario-avatar, .estado-punto, .estado-chip svg) {
+  flex-shrink: 0;
+}
+
+html[data-estilo='hero'] .cabecera .estado-chip.checking .estado-punto {
+  animation: none;
+}
+
+@media (forced-colors: active) {
+  html[data-estilo='hero'] .cabecera-pestanas .pestana-activa {
+    border-color: Highlight;
+  }
+}
+
+.cabecera .quick-stock-button kbd {
   padding: 1px 6px;
   border-radius: 6px;
-  background: var(--surface);
+  background: var(--bg);
   color: var(--text-muted);
   font-family: var(--font-sans);
   font-size: 10.5px;
   font-weight: 600;
 }
+
+/* ── Consultar stock desde cualquier pestaña (QuickStock.tsx) ── */
 .model-dialog .quick-stock-modal {
   width: min(720px, 100%);
   min-height: 460px;
