@@ -4,7 +4,8 @@
 // contenedor la posición y el tamaño de la elegida (--px, --py, --pw, --ph) y el CSS (styles/hero.css)
 // dibuja la píldora con un ::before que se mueve con transición.
 
-const CONTENEDORES = '.tira-3d';
+// La cabecera (30/11/2026) dejó de ser `.tira-3d`: sin ella aquí, la pestaña cambiaba de golpe.
+const CONTENEDORES = '.tira-3d, .cabecera-pestanas';
 const ELEGIDA = ':scope > .pestana-activa';
 
 function colocar(contenedor: HTMLElement) {
