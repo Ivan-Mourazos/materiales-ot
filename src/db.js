@@ -3,6 +3,7 @@ import { config } from './config.js';
 import { orderKey, pieceFromOrderLine, toDottedOrderCode, toRpsOfCode } from './orders.js';
 import { buildConsumption } from './consumption.js';
 import { detectWidth } from './width.js';
+import { createArticleIndex } from './articleIndex.js';
 import { mapArticleSheet, mapArticleVariants, mapArticleUsage } from './articleSheet.js';
 import { openingSql, variantsSql, usageSql } from './articleSheetSql.js';
 import { buildSuggestions, SUGGESTION_OPTIONS } from './suggestions.js';
@@ -190,12 +191,9 @@ export async function findArticleByCode(code) {
 
 let poolPromise;
 
-// Caché en memoria con TTL: el maestro de artículos de RPS cambia poco, así que
-// evitamos repetir los escaneos con LIKE en cada tecleo o cambio de filtro.
+// Caché en memoria con TTL para las sugerencias de cada OF.
 const queryCache = new Map();
 const queryCacheMaxEntries = 200;
-const listTtlMs = 3 * 60 * 1000;
-const filtersTtlMs = 5 * 60 * 1000;
 
 function cachedQuery(key, ttlMs, factory) {
   const hit = queryCache.get(key);
@@ -214,26 +212,6 @@ function cachedQuery(key, ttlMs, factory) {
 
   return promise;
 }
-
-// Familias que no son material de taller. Se pueden buscar como cualquier otra (Iván, 22/12/2026:
-// ABHIERRO no salía por estar en «SUMINISTRO (VENTAS)»), pero van detrás del material habitual.
-const secondaryFamilies = [
-  'OFICINA',
-  'PERSONAL',
-  'SERVICIOS DIVERSOS. FACTURAS DIRECTAS',
-  'HERRAMIENTAS',
-  'INFORMATICA',
-  'REPARACION Y MANTENIMIENTO (COMPRAS)',
-  'MAQUINARIA',
-  'VEHICULOS',
-  'PROVISIONAL',
-  'PORTES',
-  'PUBLICIDAD  EN DIRECTORIOS, PRENSA, RADIO Y ESCRIT',
-  'REGALOS',
-  'SUSCRIPCION REVISTAS, WEBS, ETC.',
-  'TRABAJOS CLIENTES',
-  'GAS'
-];
 
 function getPool() {
   if (!poolPromise) {
@@ -269,171 +247,6 @@ function getPool() {
 
 function escapeLike(value) {
   return value.replace(/[\\%_[]/g, (char) => `\\${char}`);
-}
-
-function getSearchTokens(query) {
-  return String(query)
-    .trim()
-    .split(/[\s,;:|/\\._-]+/)
-    .map((token) => token.trim())
-    .filter((token) => token.length >= 2)
-    .slice(0, 8);
-}
-
-function getSearchableText() {
-  return `
-    CONCAT(
-      a.CodArticle,
-      ' ',
-      a.Description,
-      ' ',
-      ISNULL(c.SeccionDeProduccion, ''),
-      ' ',
-      ISNULL(c.NormaUNE, ''),
-      ' ',
-      ISNULL(pl.Description, ''),
-      ' ',
-      ISNULL(pf.Description, ''),
-      ' ',
-      ISNULL(psf.Description, '')
-    ) COLLATE Latin1_General_CI_AI
-  `;
-}
-
-// Número de serie (paño): el artículo aparece si alguna de sus series con stock
-// contiene el texto buscado. Mínimo 3 caracteres para no traer medio catálogo.
-function buildSeriesCondition() {
-  return `(
-    LEN(@q) >= 3
-    AND EXISTS (
-      SELECT 1
-      FROM dbo.STKStock ss
-      JOIN dbo.GENWarehouse sw
-        ON sw.IDWarehouse = ss.IDWarehouse
-        AND sw.CodCompany = ss.CodCompany
-      WHERE ss.CodCompany = a.CodCompany
-        AND ss.IDArticle = a.IDArticle
-        AND ss.Stock <> 0
-        AND sw.ClosedDate IS NULL
-        AND (sw.InactiveDate IS NULL OR sw.InactiveDate > GETDATE())
-        AND ss.Series COLLATE Latin1_General_CI_AI LIKE @like ESCAPE '\\'
-    )
-  )`;
-}
-
-function addTokenInputs(request, tokens) {
-  tokens.forEach((token, index) => {
-    request.input(`token${index}`, sql.VarChar(80), `%${escapeLike(token)}%`);
-  });
-}
-
-function addSecondaryFamilyInputs(request) {
-  secondaryFamilies.forEach((family, index) => {
-    request.input(`secondaryFamily${index}`, sql.NVarChar(255), family);
-  });
-}
-
-/** 0 = material habitual, 1 = familias secundarias. Solo sirve para ordenar. */
-function buildFamilyOrder() {
-  const families = secondaryFamilies
-    .map((_, index) => `@secondaryFamily${index}`)
-    .join(', ');
-
-  return `CASE
-        WHEN NULLIF(LTRIM(RTRIM(pf.Description)), '') IS NOT NULL
-          AND pf.Description NOT IN (${families})
-          AND (
-            pf.Description NOT LIKE '%(VENTAS)%'
-            OR a.Description COLLATE Latin1_General_CI_AI LIKE '%DURASKIN%'
-          )
-        THEN 0 ELSE 1 END`;
-}
-
-function buildTokenConditions(searchableText, tokens) {
-  return tokens.length
-    ? tokens
-      .map((_, index) => `${searchableText} LIKE @token${index} ESCAPE '\\'`)
-      .join('\n        AND ')
-    : '1 = 0';
-}
-
-function mapArticle(row) {
-  const width = detectWidth(row);
-
-  return {
-    idArticle: row.idArticle,
-    company: row.company,
-    code: row.code,
-    description: row.description,
-    warehouseUnit: row.warehouseUnit,
-    purchaseUnit: row.purchaseUnit,
-    unitCode: row.unitCode,
-    unitDescription: row.unitDescription,
-    productLine: row.productLine,
-    family: row.family,
-    subfamily: row.subfamily,
-    productionSection: row.productionSection,
-    businessLine: row.businessLine,
-    normaUne: row.normaUne,
-    blockedPurchase: Boolean(row.blockedPurchase),
-    blockedManufacturing: Boolean(row.blockedManufacturing),
-    inactiveDate: row.inactiveDate ? row.inactiveDate.toISOString() : null,
-    isActive: !row.inactiveDate || row.inactiveDate > new Date(),
-    detectedWidth: width.detectedWidth,
-    widthWarning: width.widthWarning,
-    hasImage: Boolean(row.hasImage)
-  };
-}
-
-// Stock por artículo y almacén desde STKStock. Se consulta aparte (una sola
-// query para todos los artículos de la página) para no engordar los joins de
-// la consulta principal del catálogo.
-async function getStocksForArticles(articleIds) {
-  if (articleIds.length === 0) return new Map();
-
-  const pool = await getPool();
-  const request = pool.request();
-  request.input('company', sql.VarChar(10), config.db.company);
-  articleIds.forEach((id, index) => {
-    request.input(`article${index}`, sql.VarChar(80), id);
-  });
-  const idParams = articleIds.map((_, index) => `@article${index}`).join(', ');
-
-  const result = await request.query(`
-    SELECT
-      s.IDArticle AS idArticle,
-      w.CodWarehouse AS warehouseCode,
-      w.Description AS warehouse,
-      NULLIF(LTRIM(RTRIM(s.Series)), '') AS series,
-      SUM(s.Stock) AS quantity
-    FROM dbo.STKStock s
-    JOIN dbo.GENWarehouse w
-      ON w.IDWarehouse = s.IDWarehouse
-      AND w.CodCompany = s.CodCompany
-    WHERE s.CodCompany = @company
-      AND s.IDArticle IN (${idParams})
-      AND s.Stock <> 0
-      AND w.ClosedDate IS NULL
-      AND (w.InactiveDate IS NULL OR w.InactiveDate > GETDATE())
-    GROUP BY s.IDArticle, w.CodWarehouse, w.Description, NULLIF(LTRIM(RTRIM(s.Series)), '')
-    ORDER BY s.IDArticle, w.CodWarehouse, NULLIF(LTRIM(RTRIM(s.Series)), '')
-  `);
-
-  const stocks = new Map();
-  for (const row of result.recordset) {
-    const quantity = Math.round(Number(row.quantity) * 1000000) / 1000000;
-    if (!quantity) continue;
-    const list = stocks.get(row.idArticle) || [];
-    list.push({
-      warehouseCode: row.warehouseCode,
-      warehouse: row.warehouse,
-      quantity,
-      series: row.series || null
-    });
-    stocks.set(row.idArticle, list);
-  }
-
-  return stocks;
 }
 
 export async function getArticleStockDetails(idArticle) {
@@ -706,78 +519,20 @@ async function getArticleSummary(idArticle) {
   };
 }
 
-function attachStocks(articles, stocks) {
-  return articles.map((article) => {
-    const list = stocks.get(article.idArticle) || [];
-    const total = Math.round(list.reduce((sum, item) => sum + item.quantity, 0) * 1000000) / 1000000;
-    const warehouseTotals = new Map();
-    const series = Array.from(new Set(list.map((item) => item.series).filter(Boolean))).sort();
-
-    for (const item of list) {
-      const key = `${item.warehouseCode}||${item.warehouse}`;
-      const current = warehouseTotals.get(key) || {
-        warehouseCode: item.warehouseCode,
-        warehouse: item.warehouse,
-        quantity: 0
-      };
-      current.quantity += item.quantity;
-      warehouseTotals.set(key, current);
-    }
-
-    const warehouseStocks = Array.from(warehouseTotals.values()).map((item) => ({
-      ...item,
-      quantity: Math.round(item.quantity * 1000000) / 1000000
-    }));
-
-    return {
-      ...article,
-      stockTotal: list.length ? total : null,
-      stocks: warehouseStocks,
-      stockSeries: series
-    };
-  });
-}
-
 export async function checkDatabase() {
   const pool = await getPool();
   const result = await pool.request().query('SELECT 1 AS ok');
   return result.recordset[0]?.ok === 1;
 }
 
-export function searchArticles({ query = '', limit = 25 }) {
-  const key = `search|${String(query).trim().toLowerCase()}|${limit}`;
-  return cachedQuery(key, listTtlMs, () => searchArticlesUncached({ query, limit }));
-}
-
-async function searchArticlesUncached({ query = '', limit = 25 }) {
-  const q = String(query).trim();
-  const tokens = getSearchTokens(q);
-  const safeLimit = Math.min(Math.max(Number(limit) || 25, 1), 100);
-  const like = `%${escapeLike(q)}%`;
-  const prefix = `${escapeLike(q)}%`;
+// Buscador y catálogo: el maestro y las existencias se leen enteros (~0,5 s y ~0,2 s) y se busca en
+// memoria (articleIndex.js). Antes cada tecleo lanzaba a RPS un LIKE sobre todo el maestro (~1 s).
+async function loadArticles() {
   const pool = await getPool();
-
   const request = pool.request();
-  request.input('limit', sql.Int, safeLimit);
   request.input('company', sql.VarChar(10), config.db.company);
-  request.input('q', sql.VarChar(120), q);
-  request.input('qExact', sql.VarChar(120), q.toUpperCase());
-  request.input('like', sql.VarChar(260), like);
-  request.input('prefix', sql.VarChar(260), prefix);
-  addTokenInputs(request, tokens);
-  addSecondaryFamilyInputs(request);
-
-  const searchableText = getSearchableText();
-  const tokenConditions = buildTokenConditions(searchableText, tokens);
-  const familyOrder = buildFamilyOrder();
-  const tokenScore = tokens.length
-    ? tokens
-      .map((_, index) => `CASE WHEN a.CodArticle COLLATE Latin1_General_CI_AI LIKE @token${index} ESCAPE '\\' THEN 4 ELSE 0 END`)
-      .join(' + ')
-    : '0';
-
   const result = await request.query(`
-    SELECT TOP (@limit)
+    SELECT
       a.IDArticle AS idArticle,
       a.CodCompany AS company,
       a.CodArticle AS code,
@@ -818,243 +573,48 @@ async function searchArticlesUncached({ query = '', limit = 25 }) {
         AND d.CodCompany = a.CodCompany
       ORDER BY d.IDArticleDetail
     ) detail
-    WHERE a.CodCompany = @company
-      AND (a.InactiveDate IS NULL OR a.InactiveDate > GETDATE())
-      AND (
-        LEN(@q) = 0
-        OR a.CodArticle COLLATE Latin1_General_CI_AI LIKE @like ESCAPE '\\'
-        OR a.Description COLLATE Latin1_General_CI_AI LIKE @like ESCAPE '\\'
-        OR c.SeccionDeProduccion COLLATE Latin1_General_CI_AI LIKE @like ESCAPE '\\'
-        OR (
-          ${tokenConditions}
-        )
-        OR ${buildSeriesCondition()}
-      )
-    ORDER BY
-      CASE
-        WHEN UPPER(a.CodArticle) = @qExact THEN 0
-        WHEN a.CodArticle COLLATE Latin1_General_CI_AI LIKE @prefix ESCAPE '\\' THEN 1
-        ELSE 2
-      END,
-      ${familyOrder},
-      CASE WHEN a.Description COLLATE Latin1_General_CI_AI LIKE @prefix ESCAPE '\\' THEN 0 ELSE 1 END,
-      (${tokenScore}) DESC,
-      a.CodArticle;
+    WHERE a.CodCompany = @company;
   `);
-
-  return result.recordset.map(mapArticle);
+  return result.recordset;
 }
 
-export function listArticles(params = {}) {
-  const key = `list|${JSON.stringify(params)}`;
-  return cachedQuery(key, listTtlMs, () => listArticlesUncached(params));
-}
-
-async function listArticlesUncached({
-  query = '',
-  family = '',
-  subfamily = '',
-  unit = '',
-  productionSection = '',
-  active = 'true',
-  hideBlocked = 'false',
-  limit = 100
-}) {
-  const q = String(query).trim();
-  const tokens = getSearchTokens(q);
-  const safeLimit = Math.min(Math.max(Number(limit) || 100, 1), 300);
-  const like = `%${escapeLike(q)}%`;
-  const pool = await getPool();
-  const request = pool.request();
-
-  request.input('limit', sql.Int, safeLimit);
-  request.input('company', sql.VarChar(10), config.db.company);
-  request.input('q', sql.VarChar(120), q);
-  request.input('like', sql.VarChar(260), like);
-  request.input('family', sql.NVarChar(255), String(family || '').trim());
-  request.input('subfamily', sql.NVarChar(255), String(subfamily || '').trim());
-  request.input('unit', sql.NVarChar(80), String(unit || '').trim());
-  request.input('productionSection', sql.NVarChar(255), String(productionSection || '').trim());
-  request.input('activeOnly', sql.Bit, String(active) !== 'false');
-  request.input('hideBlocked', sql.Bit, String(hideBlocked) === 'true');
-  addTokenInputs(request, tokens);
-  addSecondaryFamilyInputs(request);
-
-  const searchableText = getSearchableText();
-  const tokenConditions = buildTokenConditions(searchableText, tokens);
-  const familyOrder = buildFamilyOrder();
-
-  const result = await request.query(`
-    SELECT TOP (@limit)
-      a.IDArticle AS idArticle,
-      a.CodCompany AS company,
-      a.CodArticle AS code,
-      a.Description AS description,
-      a.IDUnitQuantityWarehouse AS warehouseUnit,
-      a.IDUnitQuantityPurchase AS purchaseUnit,
-      mu.CodMeasureUnit AS unitCode,
-      mu.Description AS unitDescription,
-      pl.Description AS productLine,
-      pf.Description AS family,
-      psf.Description AS subfamily,
-      c.SeccionDeProduccion AS productionSection,
-      c.IDLineaNegocio AS businessLine,
-      c.NormaUNE AS normaUne,
-      detail.BlockedPurchase AS blockedPurchase,
-      detail.BlockedManufacturing AS blockedManufacturing,
-      a.InactiveDate AS inactiveDate,
-      CASE WHEN DATALENGTH(a.Image) > 0 THEN 1 ELSE 0 END AS hasImage
-    FROM dbo.STKArticle a
-    LEFT JOIN dbo._STKArticle_Custom c
-      ON c.IDArticle = a.IDArticle
-    LEFT JOIN dbo.GENMeasureUnit mu
-      ON mu.IDMeasureUnit = a.IDUnitQuantityWarehouse
-      AND mu.CodCompany = a.CodCompany
-    LEFT JOIN dbo.GENProductLine pl
-      ON pl.IDProductLine = a.IDProductLine
-      AND pl.CodCompany = a.CodCompany
-    LEFT JOIN dbo.GENProductFamily pf
-      ON pf.IDProductFamily = a.IDProductFamily
-      AND pf.CodCompany = a.CodCompany
-    LEFT JOIN dbo.GENProductSubFamily psf
-      ON psf.IDProductSubFamily = a.IDProductSubFamily
-      AND psf.CodCompany = a.CodCompany
-    OUTER APPLY (
-      SELECT TOP 1 d.BlockedPurchase, d.BlockedManufacturing
-      FROM dbo.STKArticleDetail d
-      WHERE d.IDArticle = a.IDArticle
-        AND d.CodCompany = a.CodCompany
-      ORDER BY d.IDArticleDetail
-    ) detail
-    WHERE a.CodCompany = @company
-      AND (@activeOnly = 0 OR a.InactiveDate IS NULL OR a.InactiveDate > GETDATE())
-      AND (@family = '' OR pf.Description = @family)
-      AND (@subfamily = '' OR psf.Description = @subfamily)
-      AND (@unit = '' OR mu.CodMeasureUnit = @unit)
-      AND (@productionSection = '' OR c.SeccionDeProduccion = @productionSection)
-      AND (
-        @hideBlocked = 0
-        OR (
-          ISNULL(detail.BlockedPurchase, 0) = 0
-          AND ISNULL(detail.BlockedManufacturing, 0) = 0
-        )
-      )
-      AND (
-        LEN(@q) = 0
-        OR a.CodArticle COLLATE Latin1_General_CI_AI LIKE @like ESCAPE '\\'
-        OR a.Description COLLATE Latin1_General_CI_AI LIKE @like ESCAPE '\\'
-        OR c.SeccionDeProduccion COLLATE Latin1_General_CI_AI LIKE @like ESCAPE '\\'
-        OR ${tokenConditions}
-        OR ${buildSeriesCondition()}
-      )
-    ORDER BY
-      CASE WHEN a.InactiveDate IS NULL OR a.InactiveDate > GETDATE() THEN 0 ELSE 1 END,
-      CASE WHEN ISNULL(detail.BlockedPurchase, 0) = 1 OR ISNULL(detail.BlockedManufacturing, 0) = 1 THEN 1 ELSE 0 END,
-      ${familyOrder},
-      pf.Description,
-      psf.Description,
-      a.CodArticle;
-  `);
-
-  const articles = result.recordset.map(mapArticle);
-  const stocks = await getStocksForArticles(articles.map((article) => article.idArticle));
-  return attachStocks(articles, stocks);
-}
-
-export function listArticleFilters(params = {}) {
-  const key = `filters|${JSON.stringify(params)}`;
-  return cachedQuery(key, filtersTtlMs, () => listArticleFiltersUncached(params));
-}
-
-async function listArticleFiltersUncached({ family = '', subfamily = '' } = {}) {
+async function loadStock() {
   const pool = await getPool();
   const request = pool.request();
   request.input('company', sql.VarChar(10), config.db.company);
-  request.input('family', sql.NVarChar(255), String(family || '').trim());
-  request.input('subfamily', sql.NVarChar(255), String(subfamily || '').trim());
-
   const result = await request.query(`
-    SELECT 'family' AS type, pf.Description AS value
-    FROM dbo.STKArticle a
-    LEFT JOIN dbo.GENProductFamily pf
-      ON pf.IDProductFamily = a.IDProductFamily
-      AND pf.CodCompany = a.CodCompany
-    LEFT JOIN dbo.GENProductSubFamily psf
-      ON psf.IDProductSubFamily = a.IDProductSubFamily
-      AND psf.CodCompany = a.CodCompany
-    WHERE a.CodCompany = @company
-      AND (a.InactiveDate IS NULL OR a.InactiveDate > GETDATE())
-      AND NULLIF(LTRIM(RTRIM(pf.Description)), '') IS NOT NULL
-      AND (@subfamily = '' OR psf.Description = @subfamily)
-    GROUP BY pf.Description
-
-    UNION ALL
-
-    SELECT 'subfamily' AS type, psf.Description AS value
-    FROM dbo.STKArticle a
-    LEFT JOIN dbo.GENProductFamily pf
-      ON pf.IDProductFamily = a.IDProductFamily
-      AND pf.CodCompany = a.CodCompany
-    LEFT JOIN dbo.GENProductSubFamily psf
-      ON psf.IDProductSubFamily = a.IDProductSubFamily
-      AND psf.CodCompany = a.CodCompany
-    WHERE a.CodCompany = @company
-      AND (a.InactiveDate IS NULL OR a.InactiveDate > GETDATE())
-      AND NULLIF(LTRIM(RTRIM(psf.Description)), '') IS NOT NULL
-      AND (@family = '' OR pf.Description = @family)
-    GROUP BY psf.Description
-
-    UNION ALL
-
-    SELECT 'unit' AS type, mu.CodMeasureUnit AS value
-    FROM dbo.STKArticle a
-    LEFT JOIN dbo.GENProductFamily pf
-      ON pf.IDProductFamily = a.IDProductFamily
-      AND pf.CodCompany = a.CodCompany
-    LEFT JOIN dbo.GENMeasureUnit mu
-      ON mu.IDMeasureUnit = a.IDUnitQuantityWarehouse
-      AND mu.CodCompany = a.CodCompany
-    LEFT JOIN dbo.GENProductSubFamily psf
-      ON psf.IDProductSubFamily = a.IDProductSubFamily
-      AND psf.CodCompany = a.CodCompany
-    WHERE a.CodCompany = @company
-      AND (a.InactiveDate IS NULL OR a.InactiveDate > GETDATE())
-      AND NULLIF(LTRIM(RTRIM(mu.CodMeasureUnit)), '') IS NOT NULL
-      AND (@family = '' OR pf.Description = @family)
-      AND (@subfamily = '' OR psf.Description = @subfamily)
-    GROUP BY mu.CodMeasureUnit
-
-    UNION ALL
-
-    SELECT 'productionSection' AS type, c.SeccionDeProduccion AS value
-    FROM dbo.STKArticle a
-    LEFT JOIN dbo.GENProductFamily pf
-      ON pf.IDProductFamily = a.IDProductFamily
-      AND pf.CodCompany = a.CodCompany
-    LEFT JOIN dbo._STKArticle_Custom c
-      ON c.IDArticle = a.IDArticle
-    LEFT JOIN dbo.GENProductSubFamily psf
-      ON psf.IDProductSubFamily = a.IDProductSubFamily
-      AND psf.CodCompany = a.CodCompany
-    WHERE a.CodCompany = @company
-      AND (a.InactiveDate IS NULL OR a.InactiveDate > GETDATE())
-      AND NULLIF(LTRIM(RTRIM(c.SeccionDeProduccion)), '') IS NOT NULL
-      AND (@family = '' OR pf.Description = @family)
-      AND (@subfamily = '' OR psf.Description = @subfamily)
-    GROUP BY c.SeccionDeProduccion
-    ORDER BY type, value;
+    SELECT
+      s.IDArticle AS idArticle,
+      w.CodWarehouse AS warehouseCode,
+      w.Description AS warehouse,
+      NULLIF(LTRIM(RTRIM(s.Series)), '') AS series,
+      SUM(s.Stock) AS quantity
+    FROM dbo.STKStock s
+    JOIN dbo.GENWarehouse w
+      ON w.IDWarehouse = s.IDWarehouse
+      AND w.CodCompany = s.CodCompany
+    WHERE s.CodCompany = @company
+      AND s.Stock <> 0
+      AND w.ClosedDate IS NULL
+      AND (w.InactiveDate IS NULL OR w.InactiveDate > GETDATE())
+    GROUP BY s.IDArticle, w.CodWarehouse, w.Description, NULLIF(LTRIM(RTRIM(s.Series)), '');
   `);
-
-  return result.recordset.reduce((filters, row) => {
-    filters[row.type].push(row.value);
-    return filters;
-  }, {
-    family: [],
-    subfamily: [],
-    unit: [],
-    productionSection: []
-  });
+  return result.recordset;
 }
+
+const articleIndex = createArticleIndex({
+  loadArticles,
+  loadStock,
+  onError: (error) => console.warn('No se pudo refrescar el índice de artículos:', error.message)
+});
+
+/** Buscador: { query, limit } → artículos. */
+export const searchArticles = articleIndex.search;
+/** Catálogo con existencias: { query, family, subfamily, unit, productionSection, limit } → { articles, total }. */
+export const listArticles = articleIndex.list;
+export const listArticleFilters = articleIndex.filters;
+/** Deja el índice listo antes de buscar; si está reciente no consulta nada. */
+export const warmArticleIndex = articleIndex.warm;
 
 export async function closeDatabase() {
   if (poolPromise) {

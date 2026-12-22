@@ -41,12 +41,6 @@
   padding-top: 12px;
 }
 
-.catalog-toggles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
 /* Casilla con forma de píldora: sin esto el `input { width: 100% }` global
    convierte cada checkbox en un cuadrado gigante. */
 .checkbox-field {
@@ -107,31 +101,7 @@
   white-space: nowrap;
 }
 
-/* --- hint del año del pedido --- */
-
-.field span.order-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 2px;
-  font-size: 12px;
-  font-weight: 550;
-}
-
-.field span.order-hint svg {
-  width: 13px;
-  height: 13px;
-}
-
-.field span.order-hint.ok {
-  color: var(--ok-ink);
-}
-
-.field span.order-hint.warn {
-  color: var(--warn-ink);
-}
-
-/* --- desplegables con búsqueda --- */
+/* --- desplegables de los filtros --- */
 
 .apple-select-field {
   position: relative;
@@ -288,7 +258,7 @@
 }
 
 .catalog-table {
-  min-width: 1510px;
+  min-width: 1080px;
 }
 
 .catalog-table th,
@@ -315,41 +285,13 @@
   background: var(--row-hover);
 }
 
-.catalog-table th:nth-child(1) {
-  width: 170px;
-}
-
-.catalog-table th:nth-child(2) {
-  min-width: 360px;
-}
-
-.catalog-table th:nth-child(3) {
-  width: 220px;
-}
-
-.catalog-table th:nth-child(4) {
-  width: 145px;
-}
-
-.catalog-table th:nth-child(5) {
-  width: 150px;
-}
-
-.catalog-table th:nth-child(6) {
-  width: 150px;
-}
-
-.catalog-table th:nth-child(7) {
-  width: 150px;
-}
-
-.catalog-table th:nth-child(8) {
-  width: 92px;
-}
-
-.catalog-table th:nth-child(9) {
-  width: 430px;
-}
+.catalog-table th:nth-child(1) { width: 220px; }
+.catalog-table th:nth-child(2) { min-width: 280px; }
+.catalog-table th:nth-child(3) { width: 220px; }
+.catalog-table th:nth-child(4) { width: 130px; }
+.catalog-table th:nth-child(5) { width: 130px; }
+.catalog-table th:nth-child(6) { width: 130px; }
+.catalog-table th:nth-child(7) { width: 210px; }
 
 .catalog-reference strong {
   display: block;
@@ -379,43 +321,30 @@
   font-style: normal;
 }
 
-.catalog-chip {
-  display: inline-flex;
-  align-items: center;
-  overflow: hidden;
-  /* En px, no en %: con `table-layout: auto` un valor relativo deja que la
-     celda crezca y empuje la última columna fuera de la pantalla. */
-  max-width: 196px;
-  min-height: 22px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  margin: 2px 5px 2px 0;
-  padding: 3px 9px;
-  background: var(--surface-3);
-  color: var(--ink-2);
-  font-size: 11px;
-  font-weight: 600;
-  /* Una familia larga no debe partir el chip en dos líneas: la fila crecería
-     el doble y se ven la mitad de artículos por pantalla. */
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.catalog-chip.strong {
-  border-color: var(--accent-border);
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-}
-
 .catalog-muted {
   color: var(--ink-3);
 }
 
-.catalog-classification {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px;
+.catalog-classification strong,
+.catalog-classification span {
+  display: block;
+  /* En px, no en %: con `table-layout: auto` un valor relativo deja crecer la celda */
+  max-width: 210px;
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.catalog-classification strong {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.catalog-classification span {
+  margin-top: 2px;
+  color: var(--ink-3);
+  font-size: 11.5px;
 }
 
 .catalog-format {
@@ -457,13 +386,11 @@
 
 /* --- existencias y paños en la tabla --- */
 
-.catalog-stock-cell,
-.catalog-series-cell {
+.catalog-stock-cell {
   font-variant-numeric: tabular-nums;
 }
 
-.stock-badge-button,
-.series-badge-button {
+.stock-badge-button {
   display: inline-flex;
   border: 0;
   border-radius: 999px;
@@ -473,14 +400,12 @@
   font: inherit;
 }
 
-.stock-badge-button:focus-visible,
-.series-badge-button:focus-visible {
+.stock-badge-button:focus-visible:focus-visible {
   outline: 0;
   box-shadow: var(--ring);
 }
 
-.stock-badge,
-.series-badge {
+.stock-badge {
   min-height: 26px;
   display: inline-flex;
   align-items: center;
@@ -519,21 +444,7 @@
   color: var(--danger-ink);
 }
 
-.series-badge {
-  border-color: var(--accent-border);
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-}
-
-.stock-badge-button:hover .stock-badge,
-.series-badge-button:hover .series-badge {
-  border-color: transparent;
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.catalog-series-cell.muted,
-.muted {
+.stock-badge-button:hover .stock-badge:hover .muted {
   color: var(--ink-3);
 }
 
@@ -592,65 +503,114 @@
 
 .row-add {
   display: grid;
-  grid-template-columns: minmax(152px, 1fr) 84px 102px;
+  grid-template-columns: 76px auto;
   gap: 8px;
-  align-items: end;
+  align-items: center;
 }
 
-.row-add:has(.new-of) {
-  grid-template-columns: minmax(126px, 1fr) minmax(112px, 1fr) 76px 102px;
-}
-
-.row-add-field {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-
-.row-add-field span {
-  color: var(--ink-3);
-  font-size: 10.5px;
-  font-weight: 600;
-  line-height: 1;
-}
-
-.row-add-field input,
-.row-add-field select {
-  min-height: 33px;
+.row-add input {
+  min-height: 34px;
   padding: 6px 9px;
   font-size: 13px;
 }
 
 .row-add-button {
-  min-height: 33px;
+  min-height: 34px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border: 1px solid var(--accent-border);
-  border-radius: var(--radius-s);
-  background: var(--accent-soft);
-  color: var(--accent-ink);
+  border: 1px solid transparent;
+  padding: 6px 13px;
   cursor: pointer;
   font-size: 13px;
   font-weight: 600;
-  transition: background 150ms ease, color 150ms ease, border-color 150ms ease, transform 100ms ease;
-}
-
-.row-add-button:hover {
-  border-color: transparent;
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.row-add-button:active {
-  transform: translateY(1px);
 }
 
 .row-add-button svg {
   width: 15px;
   height: 15px;
 }
+
+/* OF de destino, una vez para toda la tabla y justo encima de los botones «Añadir» */
+.catalog-target {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-left: 1px solid var(--border);
+  padding-left: 14px;
+}
+
+.catalog-target label {
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.catalog-target select,
+.catalog-target input {
+  width: 140px;
+  min-height: 34px;
+  padding-block: 6px;
+  font-size: 13px;
+}
+
+a.button {
+  text-decoration: none;
+}
+
+.stock-badge-button {
+  align-items: center;
+  gap: 8px;
+}
+
+.stock-badge {
+  white-space: nowrap;
+}
+
+.stock-series {
+  color: var(--ink-3);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.catalog-reference .status-chip {
+  display: inline-flex;
+  min-width: 0;
+  min-height: 0;
+  margin-top: 4px;
+  padding: 2px 8px;
+  font-size: 10.5px;
+}
+
+.catalog-reference .status-chip.blocked { color: var(--warn-ink); }
+.catalog-reference .status-chip.inactive { color: var(--danger-ink); }
+
+.catalog-more {
+  position: sticky;
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px;
+  color: var(--ink-3);
+  font-size: 12.5px;
+}
+
+/* Marca de estado en el buscador de artículos */
+.result-item .result-tag {
+  margin-left: 8px;
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.result-tag.inactive { background: var(--danger-soft); color: var(--danger-ink); }
+.result-tag.blocked { background: var(--warn-soft); color: var(--warn-ink); }
 
 /* --- avisos de ancho --- */
 

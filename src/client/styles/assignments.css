@@ -100,40 +100,139 @@ input:is([type='checkbox'], [type='radio']) {
   box-shadow: none;
 }
 
-/* --- métricas --- */
+/* --- panel lateral: pedido, totales, generar y grupos de botones --- */
 
-.metrics {
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.panel-clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: -5px -8px -5px 0;
+  border: 0;
+  border-radius: 999px;
+  padding: 5px 9px;
+  background: none;
+  color: var(--ink-3);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.panel-clear:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.panel-clear svg {
+  width: 13px;
+  height: 13px;
+}
+
+.panel-order {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
   gap: 8px;
 }
 
-.metrics div {
-  min-height: 66px;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 2px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-m);
-  background: var(--surface-2);
+.panel-order-hint {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  color: var(--warn-ink);
+  font-size: 12px;
+  font-weight: 600;
 }
 
-.metrics strong {
-  font-size: 21px;
+.panel-order-hint svg {
+  width: 13px;
+  height: 13px;
+}
+
+.panel-totals {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  border-block: 1px solid var(--border);
+  padding: 10px 2px;
+}
+
+.panel-totals div {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.panel-totals dd {
+  margin: 0;
+  font-size: 17px;
   font-weight: 680;
-  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 
-.metrics span {
+.panel-totals dt {
   color: var(--ink-3);
-  font-size: 11px;
-  font-weight: 550;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 12.5px;
 }
 
+.panel-group {
+  display: grid;
+  gap: 7px;
+}
+
+.panel-group-title {
+  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.panel-group-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.panel-group-buttons .button,
+.panel-order .button {
+  padding-inline: 12px;
+  white-space: nowrap;
+}
+
+.panel-wide {
+  grid-column: 1 / -1;
+}
+
+/* Al final de la lista, que es donde aparece la OF nueva */
+.add-of-button {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.add-of-button:hover {
+  border-color: var(--accent-border);
+  background: var(--surface);
+  color: var(--accent-ink);
+}
 
 /* --- tarjetas de OF --- */
 
@@ -190,6 +289,7 @@ input:is([type='checkbox'], [type='radio']) {
 
 .line-editor {
   grid-template-columns: minmax(260px, 1fr) minmax(100px, 140px) auto;
+  margin-bottom: 14px;
 }
 
 .icon-button,
@@ -323,8 +423,7 @@ input:is([type='checkbox'], [type='radio']) {
 }
 
 .selected-article {
-  min-height: 22px;
-  margin: 10px 0 14px;
+  margin: -4px 0 14px;
   color: var(--ink-3);
   font-size: 13px;
   line-height: 1.45;
@@ -603,11 +702,6 @@ input:is([type='checkbox'], [type='radio']) {
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-}
-.of-list-toolbar > span {
-  margin-right: auto;
-  color: var(--ink-3);
-  font-size: 12.5px;
 }
 @media (prefers-reduced-motion: reduce) {
   .of-collapse-toggle svg {

@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
-import { Database, Folder, Moon, Sun, UserRound } from 'lucide-react';
+import { Database, FolderX, Moon, Sun, UserRound } from 'lucide-react';
 import { personaDe, tintaSobre } from '../personas';
 import { QuickStockButton } from './catalog/QuickStock';
 import type { ConnectionState } from '../types';
 
-const statusLabels: Record<'database' | 'network', Record<ConnectionState, string>> = {
-  database: { checking: 'Comprobando BD', ok: 'BD conectada', error: 'BD sin conexión' },
-  network: { checking: 'Comprobando red', ok: 'Carpeta de red OK', error: 'Red sin acceso' }
+const statusErrors = {
+  database: { label: 'Sin conexión con RPS', title: 'No se pueden buscar artículos ni traer OFs hasta que RPS responda.' },
+  network: { label: 'Sin carpeta de red', title: 'No se puede generar la asignación hasta que vuelva la carpeta de red.' }
 };
 
 /** Cabecera de CoordinaOT: logo, pestañas, estado y modo en una sola barra. */
@@ -65,12 +65,13 @@ export function Header({
   );
 }
 
+/** Solo se ve si algo falla (Iván, 22/12/2026): mientras todo va bien no aporta nada. */
 function StatusChip({ kind, state }: { kind: 'database' | 'network'; state: ConnectionState }) {
+  if (state !== 'error') return null;
   return (
-    <div className={`estado-chip glass-chip cabecera-estado ${state}`} title={statusLabels[kind][state]}>
-      <span className="estado-punto" aria-hidden="true" />
-      {kind === 'database' ? <Database aria-hidden="true" /> : <Folder aria-hidden="true" />}
-      {statusLabels[kind][state]}
+    <div className="estado-chip glass-chip cabecera-aviso error" role="alert" title={statusErrors[kind].title}>
+      {kind === 'database' ? <Database aria-hidden="true" /> : <FolderX aria-hidden="true" />}
+      {statusErrors[kind].label}
     </div>
   );
 }

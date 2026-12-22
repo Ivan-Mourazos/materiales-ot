@@ -243,7 +243,7 @@ export function DraftsView({
               <p>
                 Puedes empezar a preparar cualquier pedido o modelo en la pestaña principal
                 (<strong>Asignaciones</strong>) y guardarlo a medias con el botón{' '}
-                <em>“Guardar borrador”</em> para continuar más tarde aquí.
+                <em>“Guardar como: Borrador”</em> para continuar más tarde aquí.
               </p>
               {hasActiveContent && (
                 <button

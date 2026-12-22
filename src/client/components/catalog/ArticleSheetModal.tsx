@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, Check, Copy, X, ExternalLink, ZoomIn } from 'lucide-react';
 import type { Article } from '../../types';
 import type { ArticleSheet, SheetArticle, Usage, Variants } from '../../articleSheetTypes';
+import { articleStatus } from '../../articleStatus';
 import { ArticleThumb } from '../common/ArticleThumb';
 import { PhotoZoom } from '../common/PhotoZoom';
 import { ModelDialog } from '../common/ModelDialog';
@@ -82,6 +83,7 @@ function SheetContent({ article, titleId, onClose, onSelect, onBack }: { article
     return () => controller.abort();
   }, [article.idArticle, attempt]);
   const a = sheet?.article;
+  const status = articleStatus(a ?? article);
   const tabs = [['summary', 'Resumen y stock'], ['variants', 'Variantes'], ['purchases', 'Compras'], ['usage', 'Uso'], ['documents', `Documentos${sheet ? ` (${sheet.documents.length})` : ''}`]];
   return <>
     <header className="sheet-header">
@@ -95,9 +97,9 @@ function SheetContent({ article, titleId, onClose, onSelect, onBack }: { article
       )}
       {zoom && <PhotoZoom code={a?.code || article.code} description={a?.description || article.description} onClose={() => setZoom(false)} />}
       <div className="sheet-identity">
-        <div className="sheet-code">{onBack && <button className="icon-button" aria-label="Volver al artículo anterior" onClick={onBack}><ArrowLeft /></button>}<h2 id={titleId}>{a?.code || article.code}</h2><CopyButton value={a?.code || article.code} label="Copiar código" /></div>
+        <div className="sheet-code">{onBack && <button className="icon-button" aria-label="Volver al artículo anterior" onClick={onBack}><ArrowLeft /></button>}<h2 id={titleId}>{a?.code || article.code}</h2>{(a || article.isActive !== undefined) && <span className={`status-chip ${status.kind}`}>{status.label}</span>}<CopyButton value={a?.code || article.code} label="Copiar código" /></div>
         <p className="sheet-description">{a?.description || article.description}</p>
-        {a && <><p className="sheet-muted">{[a.family, a.subfamily].filter(Boolean).join(' / ')} · Unidad de stock: {a.unitCode}</p>{a.genericCode && <p className="sheet-muted">Genérico: <strong>{a.genericCode}</strong> · {a.genericDescription}</p>}<div className="sheet-chips">{a.attributes.map(x => <span key={x.slot}>{attributeLabel(a, x)}: <strong>{x.value}</strong></span>)}</div><BlockBadges article={a} /></>}
+        {a && <><p className="sheet-muted">{[a.family, a.subfamily].filter(Boolean).join(' / ')} · Unidad de stock: {a.unitCode}</p>{a.genericCode && <p className="sheet-muted">Genérico: <strong>{a.genericCode}</strong> · {a.genericDescription}</p>}<div className="sheet-chips">{a.attributes.map(x => <span key={x.slot}>{attributeLabel(a, x)}: <strong>{x.value}</strong></span>)}</div><BlockBadges article={a} shown={status.label} /></>}
       </div>
       <button ref={closeButton} className="icon-button sheet-close" type="button" onClick={onClose} aria-label="Cerrar ficha"><X /></button>
     </header>
@@ -128,9 +130,10 @@ function attributeLabel(article: SheetArticle, attribute: SheetArticle['attribut
   return attribute.name;
 }
 
-function BlockBadges({ article: a }: { article: Pick<SheetArticle, 'blockedPurchase' | 'blockedManufacturing' | 'blockedSales' | 'blockedMaintenance' | 'inactiveDate'> }) {
+/** `shown`: el estado que ya se ve junto al código, para no repetirlo. */
+function BlockBadges({ article: a, shown }: { article: Pick<SheetArticle, 'blockedPurchase' | 'blockedManufacturing' | 'blockedSales' | 'blockedMaintenance' | 'inactiveDate'>; shown?: string }) {
   const inactive = a.inactiveDate && a.inactiveDate <= new Date().toISOString().slice(0, 10);
-  const labels = [a.blockedPurchase && 'No se compra', a.blockedManufacturing && 'No se fabrica', a.blockedSales && 'No se vende', a.blockedMaintenance && 'Bloq. mantenimiento', inactive && 'Inactivo'].filter(Boolean);
+  const labels = [a.blockedPurchase && 'No se compra', a.blockedManufacturing && 'No se fabrica', a.blockedSales && 'No se vende', a.blockedMaintenance && 'Bloq. mantenimiento', inactive && 'De baja'].filter(label => label && label !== shown);
   return labels.length ? <div className="sheet-badges">{labels.map(label => <span key={String(label)}>{label}</span>)}</div> : null;
 }
 function Empty({ children }: { children: ReactNode }) { return <p className="sheet-muted sheet-empty">{children}</p>; }

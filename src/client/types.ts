@@ -136,8 +136,6 @@ export type CatalogFilterState = {
   subfamily: string;
   unit: string;
   productionSection: string;
-  active: boolean;
-  hideBlocked: boolean;
 };
 
 // Modelos y Grupos de Asignación

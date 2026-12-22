@@ -127,7 +127,7 @@ html[data-estilo='hero'] :is(.summary-panel, .of-card, .catalog-panel, .catalog-
   border-radius: 14px;
 }
 /* Lo de dentro de un panel no lleva otra tarjeta encima: gris de zona y sin borde */
-html[data-estilo='hero'] :is(.metric-box, .active-draft-banner) {
+html[data-estilo='hero'] .active-draft-banner {
   background: var(--hero-zona);
   border-color: transparent;
   box-shadow: none;
@@ -593,12 +593,16 @@ html[data-estilo='hero'] .cabecera-derecha {
   max-inline-size: 100%;
 }
 
-.cabecera-derecha .cabecera-estado {
-  inline-size: 10.25rem;
+/* Aviso de RPS o de la carpeta de red: solo existe mientras fallan, así que tiene que verse */
+html[data-estilo='hero'] .cabecera .cabecera-aviso {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+  font-weight: 650;
 }
 
 .cabecera-derecha .usuario-chip:not(.quick-stock-button) {
-  inline-size: 10rem;
+  max-inline-size: 12rem;
 }
 
 .cabecera-usuario-nombre {
@@ -606,12 +610,8 @@ html[data-estilo='hero'] .cabecera-derecha {
   text-overflow: ellipsis;
 }
 
-.cabecera-derecha :is(.usuario-avatar, .estado-punto, .estado-chip svg) {
+.cabecera-derecha :is(.usuario-avatar, .estado-chip svg) {
   flex-shrink: 0;
-}
-
-html[data-estilo='hero'] .cabecera .estado-chip.checking .estado-punto {
-  animation: none;
 }
 
 @media (forced-colors: active) {

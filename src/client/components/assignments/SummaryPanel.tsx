@@ -1,6 +1,13 @@
-import { AlertTriangle, BookmarkPlus, Check, ClipboardList, DownloadCloud, FileClock, Files, Layers, Loader2, Plus, Save, X } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { AlertTriangle, BookmarkPlus, ClipboardList, DownloadCloud, FileClock, Files, Layers, Loader2, RotateCcw, Save } from 'lucide-react';
 import { detectOrderYear, formatNumber } from '../../utils';
 
+/**
+ * Panel lateral de la asignación, de arriba abajo en el orden en que se usa: el pedido, generar,
+ * guardar para después y traer material de otro sitio (Iván, 22/12/2026). Tiene que caber entero
+ * en un portátil (700 px de alto): antes eran nueve botones iguales en columna y se cortaba.
+ * «Añadir OF» está al final de la lista de OFs, que es donde aparece la nueva.
+ */
 export function SummaryPanel({
   orderCode,
   setOrderCode,
@@ -12,7 +19,6 @@ export function SummaryPanel({
   onOpenCopyConsumption,
   isImportingOfs,
   onOpenSaveDraft,
-  onAddOf,
   onOpenLoadModel,
   onOpenLoadDraft,
   onOpenSaveAsModel,
@@ -28,7 +34,6 @@ export function SummaryPanel({
   onOpenCopyConsumption: () => void;
   isImportingOfs: boolean;
   onOpenSaveDraft: () => void;
-  onAddOf: () => void;
   onOpenLoadModel: () => void;
   onOpenLoadDraft: () => void;
   onOpenSaveAsModel: () => void;
@@ -36,115 +41,86 @@ export function SummaryPanel({
 }) {
   const orderYear = detectOrderYear(orderCode);
   const hasOrderCode = Boolean(orderCode.trim());
+  const canSaveDraft = totals.lines > 0 || hasOrderCode;
 
   return (
-    <aside className="summary-panel">
-      <h2 className="panel-title">Resumen de asignación</h2>
-
-      <label className="field">
-        <span>N.º de pedido</span>
-        <input
-          value={orderCode}
-          onChange={(event) => setOrderCode(event.target.value)}
-          autoComplete="off"
-          placeholder="Ej.: AR260123 (opcional)"
-        />
-        {hasOrderCode && (
-          <span className={`order-hint ${orderYear ? 'ok' : 'warn'}`}>
-            {orderYear ? (
-              <>
-                <Check aria-hidden="true" />
-                Se archivará en {orderYear}/Reserva Materiales
-              </>
-            ) : (
-              <>
-                <AlertTriangle aria-hidden="true" />
-                No se detecta el año (formato esperado: AR26XXXX)
-              </>
-            )}
-          </span>
-        )}
-      </label>
-
-      <button
-        className="button button-muted import-ofs-button"
-        type="button"
-        onClick={onImportOrderOfs}
-        disabled={!hasOrderCode || isImportingOfs}
-        title={
-          hasOrderCode
-            ? 'Añadir las OFs que tiene este pedido en RPS, con su pieza. No toca las que ya están.'
-            : 'Escribe el número de pedido para traer sus OFs'
-        }
-      >
-        {isImportingOfs ? <Loader2 className="spin" aria-hidden="true" /> : <DownloadCloud aria-hidden="true" />}
-        {isImportingOfs ? 'Consultando RPS…' : 'Traer OFs de RPS'}
-      </button>
-
-      <div className="metrics">
-        <Metric label="OFs" value={totals.ofs} />
-        <Metric label="líneas" value={totals.lines} />
-        <Metric label="uds." value={formatNumber(totals.units)} />
+    <aside className="summary-panel" aria-label="Asignación">
+      <div className="panel-head">
+        <h2 className="panel-title">Asignación</h2>
+        <button className="panel-clear" type="button" onClick={onClearAll} title="Vaciar el pedido y las OFs (se puede deshacer)">
+          <RotateCcw aria-hidden="true" />
+          Limpiar
+        </button>
       </div>
+
+      <div className="panel-order">
+        <label className="field">
+          <span>N.º de pedido</span>
+          <input
+            value={orderCode}
+            onChange={(event) => setOrderCode(event.target.value)}
+            autoComplete="off"
+            placeholder="AR260123"
+            title={orderYear ? `Se archivará en ${orderYear}/Reserva Materiales` : undefined}
+          />
+        </label>
+        <button
+          className="button button-muted"
+          type="button"
+          onClick={onImportOrderOfs}
+          disabled={!hasOrderCode || isImportingOfs}
+          title={
+            hasOrderCode
+              ? 'Añadir las OFs que tiene este pedido en RPS, con su pieza. No toca las que ya están.'
+              : 'Escribe el número de pedido para traer sus OFs de RPS'
+          }
+        >
+          {isImportingOfs ? <Loader2 className="spin" aria-hidden="true" /> : <DownloadCloud aria-hidden="true" />}
+          {isImportingOfs ? 'Buscando…' : 'Traer OFs'}
+        </button>
+        {hasOrderCode && !orderYear && (
+          <p className="panel-order-hint">
+            <AlertTriangle aria-hidden="true" />
+            No se detecta el año (formato: AR26XXXX)
+          </p>
+        )}
+      </div>
+
+      <dl className="panel-totals">
+        <Total label={totals.ofs === 1 ? 'OF' : 'OFs'} value={totals.ofs} />
+        <Total label={totals.lines === 1 ? 'línea' : 'líneas'} value={totals.lines} />
+        <Total label="uds." value={formatNumber(totals.units)} />
+      </dl>
 
       {totals.missing > 0 && (
         <p className="missing-hint" role="status">
           <AlertTriangle aria-hidden="true" />
-          {totals.missing === 1 ? '1 línea sin cantidad' : `${totals.missing} líneas sin cantidad`}: complétalas antes de generar.
+          {totals.missing === 1 ? 'Falta la cantidad en 1 línea' : `Falta la cantidad en ${totals.missing} líneas`}
         </p>
       )}
 
-      <div className="panel-buttons">
-        <button
-          className="button button-primary"
-          type="button"
-          onClick={onSave}
-          disabled={isSavingToNetwork}
-        >
-          {isSavingToNetwork ? <Loader2 className="spin" aria-hidden="true" /> : <Save aria-hidden="true" />}
-          {isSavingToNetwork ? 'Generando…' : 'Generar asignación'}
-        </button>
+      <button className="button button-primary panel-generate" type="button" onClick={onSave} disabled={isSavingToNetwork}>
+        {isSavingToNetwork ? <Loader2 className="spin" aria-hidden="true" /> : <Save aria-hidden="true" />}
+        {isSavingToNetwork ? 'Generando…' : 'Generar asignación'}
+      </button>
 
+      <PanelGroup title="Guardar como">
         <button
           className="button button-muted"
           type="button"
           onClick={onOpenSaveDraft}
-          disabled={totals.lines === 0 && !hasOrderCode}
+          disabled={!canSaveDraft}
           title={
-            totals.lines === 0 && !hasOrderCode
+            !canSaveDraft
               ? 'Introduce un pedido o añade materiales para guardar como borrador'
-              : 'Guardar este pedido a medias para continuar más tarde'
+              : activeDraft
+                ? `Actualizar el borrador «${activeDraft.name}»`
+                : 'Guardar este pedido a medias para continuar más tarde'
           }
         >
           <FileClock aria-hidden="true" />
-          {activeDraft ? 'Actualizar borrador' : 'Guardar borrador'}
+          Borrador
         </button>
-
-        <button className="button button-muted" type="button" onClick={onOpenLoadModel}>
-          <Layers aria-hidden="true" />
-          Usar un modelo
-        </button>
-
-        <button
-          className="button button-muted"
-          type="button"
-          onClick={onOpenLoadDraft}
-          title="Añadir OFs con sus artículos de otro borrador guardado"
-        >
-          <Files aria-hidden="true" />
-          Traer de un borrador
-        </button>
-
-        <button
-          className="button button-muted"
-          type="button"
-          onClick={onOpenCopyConsumption}
-          title="Traer de RPS lo que se gastó de verdad en cada OF de un pedido ya fabricado"
-        >
-          <ClipboardList aria-hidden="true" />
-          Copiar despiece real
-        </button>
-
         <button
           className="button button-muted"
           type="button"
@@ -153,28 +129,52 @@ export function SummaryPanel({
           title={totals.lines === 0 ? 'Añade materiales para guardar como modelo' : 'Guardar las OFs actuales como plantilla de modelo'}
         >
           <BookmarkPlus aria-hidden="true" />
-          Guardar como modelo
+          Modelo
         </button>
+      </PanelGroup>
 
-        <button className="button button-ghost" type="button" onClick={onAddOf}>
-          <Plus aria-hidden="true" />
-          Añadir OF vacía
+      <PanelGroup title="Traer materiales de">
+        <button className="button button-muted" type="button" onClick={onOpenLoadModel} title="Añadir las OFs y materiales de un modelo guardado">
+          <Layers aria-hidden="true" />
+          Un modelo
         </button>
-
-        <button className="button button-muted" type="button" onClick={onClearAll}>
-          <X aria-hidden="true" />
-          Limpiar formulario
+        <button
+          className="button button-muted"
+          type="button"
+          onClick={onOpenLoadDraft}
+          title="Añadir OFs con sus artículos de otro borrador guardado"
+        >
+          <Files aria-hidden="true" />
+          Un borrador
         </button>
-      </div>
+        <button
+          className="button button-muted panel-wide"
+          type="button"
+          onClick={onOpenCopyConsumption}
+          title="Traer de RPS lo que se gastó de verdad en cada OF de un pedido ya fabricado"
+        >
+          <ClipboardList aria-hidden="true" />
+          Despiece real de un pedido
+        </button>
+      </PanelGroup>
     </aside>
   );
 }
 
-function Metric({ label, value }: { label: string; value: number | string }) {
+function PanelGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="metric-box">
-      <strong>{value}</strong>
-      <span>{label}</span>
+    <div className="panel-group" role="group" aria-label={title}>
+      <span className="panel-group-title">{title}</span>
+      <div className="panel-group-buttons">{children}</div>
+    </div>
+  );
+}
+
+function Total({ label, value }: { label: string; value: number | string }) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
     </div>
   );
 }

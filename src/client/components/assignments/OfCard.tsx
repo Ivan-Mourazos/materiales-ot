@@ -3,6 +3,7 @@ import { AlertTriangle, ChevronDown, GripVertical, PackagePlus, Trash2 } from 'l
 import { draggingItem, dropPositionFor, endDrag, startDrag } from '../../dragState';
 import type { DropPosition } from '../../reorder';
 import type { Article, OfBlock } from '../../types';
+import { articleStatus } from '../../articleStatus';
 import { formatDisplayText } from '../../utils';
 import { parseQuantityInput, type Quantity, type QuantityInput } from '../../quantities';
 import { ArticlePicker, type ArticlePickerHandle } from '../common/ArticlePicker';
@@ -169,7 +170,7 @@ export function OfCard({
       {!isCollapsed && (
       <>
       <div className="line-editor">
-        <ArticlePicker ref={pickerRef} onSelect={setSelectedArticle} />
+        <ArticlePicker ref={pickerRef} onSelect={setSelectedArticle} placeholder="Buscar en RPS o teclear un código exacto…" />
         <label className="field quantity-field">
           <span>Cantidad</span>
           <input
@@ -194,22 +195,19 @@ export function OfCard({
         </button>
       </div>
 
-      <div className={`selected-article ${selectedArticle?.widthWarning ? 'warning' : ''}`}>
-        {selectedArticle ? (
-          <>
+      {selectedArticle && (
+        <div className={`selected-article ${selectedArticle.widthWarning ? 'warning' : ''}`}>
             <strong>{selectedArticle.code}</strong> · {formatDisplayText(selectedArticle.description) || ''}
             {selectedArticle.detectedWidth && ` · ancho ${selectedArticle.detectedWidth} cm`}
-          </>
-        ) : (
-          'Busca un artículo en RPS o teclea un código exacto.'
-        )}
-        {selectedArticle?.widthWarning && (
-          <span>
-            <AlertTriangle aria-hidden="true" />
-            {selectedArticle.widthWarning}
-          </span>
-        )}
-      </div>
+            {articleStatus(selectedArticle).kind !== 'active' && ` · ${articleStatus(selectedArticle).label} en RPS`}
+          {selectedArticle.widthWarning && (
+            <span>
+              <AlertTriangle aria-hidden="true" />
+              {selectedArticle.widthWarning}
+            </span>
+          )}
+        </div>
+      )}
 
       <MaterialTable
         ofBlock={ofBlock}

@@ -180,16 +180,7 @@
 }
 .estado-chip:hover { transform: none; box-shadow: var(--chip-shadow); }
 .estado-chip svg { height: 0.875rem; width: 0.875rem; }
-.estado-punto {
-  background: var(--text-muted);
-  border-radius: 9999px;
-  height: 0.5rem;
-  width: 0.5rem;
-}
-.estado-chip.checking .estado-punto { animation: pulse 1.2s ease-in-out infinite; }
-.estado-chip.ok .estado-punto { background: var(--ok-ink); }
 .estado-chip.error { color: var(--danger-ink); }
-.estado-chip.error .estado-punto { background: var(--danger-ink); }
 
 /* ── Paneles y tarjetas: `glass-panel rounded-xl` (globals.css 248-272; TecnicoCard.tsx 67),
    sin `backdrop-filter` (como `.panel-vidrio` de Planteamientos: sobre el fondo liso no hay

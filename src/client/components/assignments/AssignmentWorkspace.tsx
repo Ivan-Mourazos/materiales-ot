@@ -1,4 +1,4 @@
-import { ChevronsDownUp, ChevronsUpDown, FileClock, Save, X } from 'lucide-react';
+import { ChevronsDownUp, ChevronsUpDown, FileClock, Plus, Save, X } from 'lucide-react';
 import type { Article, OfBlock } from '../../types';
 import type { Quantity, QuantityInput } from '../../quantities';
 import { OfCard } from './OfCard';
@@ -76,6 +76,7 @@ export function AssignmentWorkspace({
   onSetAllCollapsed: (collapsed: boolean) => void;
 }) {
   const stockCheck = useStockCheck(ofs);
+  const allCollapsed = ofs.every((ofBlock) => collapsedOfs.has(ofBlock.id));
 
   return (
     // Stock libre y bloqueos de lo que lleva la asignación, para los avisos de cada línea
@@ -92,7 +93,6 @@ export function AssignmentWorkspace({
         onOpenCopyConsumption={onOpenCopyConsumption}
         isImportingOfs={isImportingOfs}
         onOpenSaveDraft={onOpenSaveDraft}
-        onAddOf={onAddOf}
         onOpenLoadModel={onOpenLoadModel}
         onOpenLoadDraft={onOpenLoadDraft}
         onOpenSaveAsModel={onOpenSaveAsModel}
@@ -145,14 +145,9 @@ export function AssignmentWorkspace({
         )}
         {ofs.length > 1 && (
           <div className="of-list-toolbar">
-            <span>{ofs.length} OFs · arrastra el asa ⋮⋮ para ordenarlas</span>
-            <button className="button button-muted button-sm" type="button" onClick={() => onSetAllCollapsed(true)}>
-              <ChevronsDownUp aria-hidden="true" />
-              Plegar todas
-            </button>
-            <button className="button button-muted button-sm" type="button" onClick={() => onSetAllCollapsed(false)}>
-              <ChevronsUpDown aria-hidden="true" />
-              Desplegar todas
+            <button className="button button-muted button-sm" type="button" onClick={() => onSetAllCollapsed(!allCollapsed)}>
+              {allCollapsed ? <ChevronsUpDown aria-hidden="true" /> : <ChevronsDownUp aria-hidden="true" />}
+              {allCollapsed ? 'Desplegar todas' : 'Plegar todas'}
             </button>
           </div>
         )}
@@ -176,6 +171,10 @@ export function AssignmentWorkspace({
             onToggleCollapsed={onToggleCollapsed}
           />
         ))}
+        <button className="add-of-button" type="button" onClick={onAddOf}>
+          <Plus aria-hidden="true" />
+          Añadir OF
+        </button>
       </section>
     </section>
     </StockCheckContext.Provider>

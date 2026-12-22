@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useId, useImperativeHandle, useRef, useState } f
 import { Loader2, Search } from 'lucide-react';
 import { ArticleThumb } from './ArticleThumb';
 import type { Article } from '../../types';
+import { articleStatus } from '../../articleStatus';
 import { formatDisplayText } from '../../utils';
 
 export type ArticlePickerHandle = { clear: () => void; typedArticle: () => Article | null };
@@ -47,13 +48,19 @@ export const ArticlePicker = forwardRef<ArticlePickerHandle, {
         const response = await fetch('/api/articles?q=' + encodeURIComponent(trimmedQuery) + '&limit=20', { signal: controller.signal });
         if (!response.ok) throw new Error('search failed');
         const data = await response.json();
-        if (!controller.signal.aborted) setArticles(data.articles || []);
+        if (!controller.signal.aborted) {
+          setArticles(data.articles || []);
+          setActiveIndex(-1);
+        }
       } catch {
-        if (!controller.signal.aborted) setSearchError(true);
+        if (!controller.signal.aborted) {
+          setArticles([]);
+          setSearchError(true);
+        }
       } finally {
         if (!controller.signal.aborted) setIsLoading(false);
       }
-    }, 180);
+    }, 60);
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [query]);
 
@@ -85,12 +92,16 @@ export const ArticlePicker = forwardRef<ArticlePickerHandle, {
             selectedCode.current = '';
             onSelect(null);
             setQuery(event.target.value);
-            setArticles([]);
+            // Los resultados anteriores se quedan hasta que llegan los nuevos: así la lista no parpadea
+            if (event.target.value.trim().length < 2) setArticles([]);
             setSearchError(false);
             setActiveIndex(-1);
             setIsOpen(event.target.value.trim().length >= 2);
           }}
-          onFocus={() => { if (query.trim().length >= 2 && !selectedCode.current) setIsOpen(true); }}
+          onFocus={() => {
+            fetch('/api/articles/warm').catch(() => {});
+            if (query.trim().length >= 2 && !selectedCode.current) setIsOpen(true);
+          }}
           onKeyDown={(event) => {
             if (event.key === 'Escape' && isOpen) {
               event.preventDefault(); event.stopPropagation(); setIsOpen(false);
@@ -116,7 +127,10 @@ export const ArticlePicker = forwardRef<ArticlePickerHandle, {
               tabIndex={-1} key={article.idArticle} onMouseDown={(event) => event.preventDefault()}
               onClick={() => selectArticle(article)}>
               <ArticleThumb key={article.code} code={article.code} hasImage={article.hasImage} />
-              <strong>{article.code}</strong>
+              <strong>
+                {article.code}
+                <StatusTag article={article} />
+              </strong>
               <span>{formatDisplayText(article.description)}</span>
               <em>{[article.family, article.subfamily, article.productionSection].filter(Boolean).map((value) => formatDisplayText(value || '')).join(' · ')}</em>
             </button>
@@ -126,3 +140,9 @@ export const ArticlePicker = forwardRef<ArticlePickerHandle, {
     </div>
   );
 });
+
+/** Solo se marca lo que no está activo: en una lista, «Activo» en cada fila sería ruido. */
+function StatusTag({ article }: { article: Article }) {
+  const status = articleStatus(article);
+  return status.kind === 'active' ? null : <small className={`result-tag ${status.kind}`}>{status.label}</small>;
+}

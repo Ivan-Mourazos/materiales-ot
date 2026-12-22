@@ -21,7 +21,8 @@ import {
   getOrderOfs,
   listArticleFilters,
   listArticles,
-  searchArticles
+  searchArticles,
+  warmArticleIndex
 } from './db.js';
 import { buildOfWorkbook, buildOrderArchiveWorkbook, buildReservationWorkbook } from './excel.js';
 import { appendHistory, listHistory } from './history.js';
@@ -226,6 +227,12 @@ app.get('/api/articles', async (req, res, next) => {
   }
 });
 
+// Se llama al entrar en un buscador: el índice se pone al día mientras se escribe
+app.get('/api/articles/warm', async (_req, res) => {
+  await warmArticleIndex();
+  res.status(204).end();
+});
+
 app.get('/api/article-filters', async (req, res, next) => {
   try {
     res.json({
@@ -241,17 +248,14 @@ app.get('/api/article-filters', async (req, res, next) => {
 
 app.get('/api/article-list', async (req, res, next) => {
   try {
-    const articles = await listArticles({
+    res.json(await listArticles({
       query: req.query.q || '',
       family: req.query.family || '',
       subfamily: req.query.subfamily || '',
       unit: req.query.unit || '',
       productionSection: req.query.productionSection || '',
-      active: req.query.active || 'true',
-      hideBlocked: req.query.hideBlocked || 'false',
       limit: req.query.limit || 120
-    });
-    res.json({ articles });
+    }));
   } catch (error) {
     next(error);
   }
@@ -608,7 +612,10 @@ const server = app.listen(config.port, () => {
   // Se abre ya la conexión con RPS: si no, la primera consulta del día tarda ~2 s en abrirla.
   // Si RPS no responde, no pasa nada: el pool lo vuelve a intentar en la siguiente consulta.
   checkDatabase()
-    .then(() => console.log('Conexión con RPS abierta.'))
+    .then(() => {
+      console.log('Conexión con RPS abierta.');
+      return warmArticleIndex();
+    })
     .catch((error) => console.warn('RPS no responde todavía:', error.message));
 });
 
