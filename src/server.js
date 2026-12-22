@@ -231,8 +231,7 @@ app.get('/api/article-filters', async (req, res, next) => {
     res.json({
       filters: await listArticleFilters({
         family: req.query.family || '',
-        subfamily: req.query.subfamily || '',
-        includeOmitted: req.query.includeOmitted || 'false'
+        subfamily: req.query.subfamily || ''
       })
     });
   } catch (error) {
@@ -250,7 +249,6 @@ app.get('/api/article-list', async (req, res, next) => {
       productionSection: req.query.productionSection || '',
       active: req.query.active || 'true',
       hideBlocked: req.query.hideBlocked || 'false',
-      includeOmitted: req.query.includeOmitted || 'false',
       limit: req.query.limit || 120
     });
     res.json({ articles });

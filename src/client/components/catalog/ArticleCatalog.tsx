@@ -14,8 +14,7 @@ const defaultCatalogFilters: CatalogFilterState = {
   unit: '',
   productionSection: '',
   active: true,
-  hideBlocked: true,
-  includeOmitted: false
+  hideBlocked: true
 };
 
 const catalogLimit = 180;
@@ -41,15 +40,14 @@ export function ArticleCatalog({
   useEffect(() => {
     const params = new URLSearchParams({
       family: filters.family,
-      subfamily: filters.subfamily,
-      includeOmitted: String(filters.includeOmitted)
+      subfamily: filters.subfamily
     });
 
     fetch(`/api/article-filters?${params.toString()}`)
       .then((response) => (response.ok ? response.json() : Promise.reject(new Error('filters failed'))))
       .then((data) => setFilterOptions(data.filters || { family: [], subfamily: [], unit: [], productionSection: [] }))
       .catch(() => {});
-  }, [filters.family, filters.subfamily, filters.includeOmitted]);
+  }, [filters.family, filters.subfamily]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -64,7 +62,6 @@ export function ArticleCatalog({
         productionSection: filters.productionSection,
         active: String(filters.active),
         hideBlocked: String(filters.hideBlocked),
-        includeOmitted: String(filters.includeOmitted),
         limit: String(catalogLimit)
       });
 
@@ -90,8 +87,7 @@ export function ArticleCatalog({
     Number(Boolean(filters.unit)) +
     Number(Boolean(filters.productionSection)) +
     Number(!filters.active) +
-    Number(!filters.hideBlocked) +
-    Number(filters.includeOmitted);
+    Number(!filters.hideBlocked);
 
   return (
     <section className="catalog-shell">
@@ -156,16 +152,6 @@ export function ArticleCatalog({
                 }
               />
               <span>Ocultar bloqueados</span>
-            </label>
-            <label className="checkbox-field">
-              <input
-                type="checkbox"
-                checked={filters.includeOmitted}
-                onChange={(event) =>
-                  setFilters((current) => ({ ...current, includeOmitted: event.target.checked }))
-                }
-              />
-              <span>Mostrar familias omitidas</span>
             </label>
           </div>
 

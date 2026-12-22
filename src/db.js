@@ -215,7 +215,9 @@ function cachedQuery(key, ttlMs, factory) {
   return promise;
 }
 
-const excludedCatalogFamilies = [
+// Familias que no son material de taller. Se pueden buscar como cualquier otra (Iván, 22/12/2026:
+// ABHIERRO no salía por estar en «SUMINISTRO (VENTAS)»), pero van detrás del material habitual.
+const secondaryFamilies = [
   'OFICINA',
   'PERSONAL',
   'SERVICIOS DIVERSOS. FACTURAS DIRECTAS',
@@ -325,25 +327,26 @@ function addTokenInputs(request, tokens) {
   });
 }
 
-function addCatalogExclusionInputs(request) {
-  excludedCatalogFamilies.forEach((family, index) => {
-    request.input(`excludedFamily${index}`, sql.NVarChar(255), family);
+function addSecondaryFamilyInputs(request) {
+  secondaryFamilies.forEach((family, index) => {
+    request.input(`secondaryFamily${index}`, sql.NVarChar(255), family);
   });
 }
 
-function buildCatalogExclusionCondition() {
-  const families = excludedCatalogFamilies
-    .map((_, index) => `@excludedFamily${index}`)
+/** 0 = material habitual, 1 = familias secundarias. Solo sirve para ordenar. */
+function buildFamilyOrder() {
+  const families = secondaryFamilies
+    .map((_, index) => `@secondaryFamily${index}`)
     .join(', ');
 
-  return `
-    NULLIF(LTRIM(RTRIM(pf.Description)), '') IS NOT NULL
-    AND pf.Description NOT IN (${families})
-    AND (
-      pf.Description NOT LIKE '%(VENTAS)%'
-      OR a.Description COLLATE Latin1_General_CI_AI LIKE '%DURASKIN%'
-    )
-  `;
+  return `CASE
+        WHEN NULLIF(LTRIM(RTRIM(pf.Description)), '') IS NOT NULL
+          AND pf.Description NOT IN (${families})
+          AND (
+            pf.Description NOT LIKE '%(VENTAS)%'
+            OR a.Description COLLATE Latin1_General_CI_AI LIKE '%DURASKIN%'
+          )
+        THEN 0 ELSE 1 END`;
 }
 
 function buildTokenConditions(searchableText, tokens) {
@@ -762,11 +765,11 @@ async function searchArticlesUncached({ query = '', limit = 25 }) {
   request.input('like', sql.VarChar(260), like);
   request.input('prefix', sql.VarChar(260), prefix);
   addTokenInputs(request, tokens);
-  addCatalogExclusionInputs(request);
+  addSecondaryFamilyInputs(request);
 
   const searchableText = getSearchableText();
   const tokenConditions = buildTokenConditions(searchableText, tokens);
-  const catalogExclusionCondition = buildCatalogExclusionCondition();
+  const familyOrder = buildFamilyOrder();
   const tokenScore = tokens.length
     ? tokens
       .map((_, index) => `CASE WHEN a.CodArticle COLLATE Latin1_General_CI_AI LIKE @token${index} ESCAPE '\\' THEN 4 ELSE 0 END`)
@@ -817,7 +820,6 @@ async function searchArticlesUncached({ query = '', limit = 25 }) {
     ) detail
     WHERE a.CodCompany = @company
       AND (a.InactiveDate IS NULL OR a.InactiveDate > GETDATE())
-      AND (${catalogExclusionCondition})
       AND (
         LEN(@q) = 0
         OR a.CodArticle COLLATE Latin1_General_CI_AI LIKE @like ESCAPE '\\'
@@ -832,10 +834,10 @@ async function searchArticlesUncached({ query = '', limit = 25 }) {
       CASE
         WHEN UPPER(a.CodArticle) = @qExact THEN 0
         WHEN a.CodArticle COLLATE Latin1_General_CI_AI LIKE @prefix ESCAPE '\\' THEN 1
-        WHEN a.Description COLLATE Latin1_General_CI_AI LIKE @prefix ESCAPE '\\' THEN 2
-        WHEN ${tokenConditions} THEN 3
-        ELSE 3
+        ELSE 2
       END,
+      ${familyOrder},
+      CASE WHEN a.Description COLLATE Latin1_General_CI_AI LIKE @prefix ESCAPE '\\' THEN 0 ELSE 1 END,
       (${tokenScore}) DESC,
       a.CodArticle;
   `);
@@ -856,7 +858,6 @@ async function listArticlesUncached({
   productionSection = '',
   active = 'true',
   hideBlocked = 'false',
-  includeOmitted = 'false',
   limit = 100
 }) {
   const q = String(query).trim();
@@ -876,13 +877,12 @@ async function listArticlesUncached({
   request.input('productionSection', sql.NVarChar(255), String(productionSection || '').trim());
   request.input('activeOnly', sql.Bit, String(active) !== 'false');
   request.input('hideBlocked', sql.Bit, String(hideBlocked) === 'true');
-  request.input('includeOmitted', sql.Bit, String(includeOmitted) === 'true');
   addTokenInputs(request, tokens);
-  addCatalogExclusionInputs(request);
+  addSecondaryFamilyInputs(request);
 
   const searchableText = getSearchableText();
   const tokenConditions = buildTokenConditions(searchableText, tokens);
-  const catalogExclusionCondition = buildCatalogExclusionCondition();
+  const familyOrder = buildFamilyOrder();
 
   const result = await request.query(`
     SELECT TOP (@limit)
@@ -932,7 +932,6 @@ async function listArticlesUncached({
       AND (@subfamily = '' OR psf.Description = @subfamily)
       AND (@unit = '' OR mu.CodMeasureUnit = @unit)
       AND (@productionSection = '' OR c.SeccionDeProduccion = @productionSection)
-      AND (@includeOmitted = 1 OR (${catalogExclusionCondition}))
       AND (
         @hideBlocked = 0
         OR (
@@ -951,6 +950,7 @@ async function listArticlesUncached({
     ORDER BY
       CASE WHEN a.InactiveDate IS NULL OR a.InactiveDate > GETDATE() THEN 0 ELSE 1 END,
       CASE WHEN ISNULL(detail.BlockedPurchase, 0) = 1 OR ISNULL(detail.BlockedManufacturing, 0) = 1 THEN 1 ELSE 0 END,
+      ${familyOrder},
       pf.Description,
       psf.Description,
       a.CodArticle;
@@ -966,15 +966,12 @@ export function listArticleFilters(params = {}) {
   return cachedQuery(key, filtersTtlMs, () => listArticleFiltersUncached(params));
 }
 
-async function listArticleFiltersUncached({ family = '', subfamily = '', includeOmitted = 'false' } = {}) {
+async function listArticleFiltersUncached({ family = '', subfamily = '' } = {}) {
   const pool = await getPool();
   const request = pool.request();
   request.input('company', sql.VarChar(10), config.db.company);
   request.input('family', sql.NVarChar(255), String(family || '').trim());
   request.input('subfamily', sql.NVarChar(255), String(subfamily || '').trim());
-  request.input('includeOmitted', sql.Bit, String(includeOmitted) === 'true');
-  addCatalogExclusionInputs(request);
-  const catalogExclusionCondition = buildCatalogExclusionCondition();
 
   const result = await request.query(`
     SELECT 'family' AS type, pf.Description AS value
@@ -989,7 +986,6 @@ async function listArticleFiltersUncached({ family = '', subfamily = '', include
       AND (a.InactiveDate IS NULL OR a.InactiveDate > GETDATE())
       AND NULLIF(LTRIM(RTRIM(pf.Description)), '') IS NOT NULL
       AND (@subfamily = '' OR psf.Description = @subfamily)
-      AND (@includeOmitted = 1 OR (${catalogExclusionCondition}))
     GROUP BY pf.Description
 
     UNION ALL
@@ -1006,7 +1002,6 @@ async function listArticleFiltersUncached({ family = '', subfamily = '', include
       AND (a.InactiveDate IS NULL OR a.InactiveDate > GETDATE())
       AND NULLIF(LTRIM(RTRIM(psf.Description)), '') IS NOT NULL
       AND (@family = '' OR pf.Description = @family)
-      AND (@includeOmitted = 1 OR (${catalogExclusionCondition}))
     GROUP BY psf.Description
 
     UNION ALL
@@ -1027,7 +1022,6 @@ async function listArticleFiltersUncached({ family = '', subfamily = '', include
       AND NULLIF(LTRIM(RTRIM(mu.CodMeasureUnit)), '') IS NOT NULL
       AND (@family = '' OR pf.Description = @family)
       AND (@subfamily = '' OR psf.Description = @subfamily)
-      AND (@includeOmitted = 1 OR (${catalogExclusionCondition}))
     GROUP BY mu.CodMeasureUnit
 
     UNION ALL
@@ -1047,7 +1041,6 @@ async function listArticleFiltersUncached({ family = '', subfamily = '', include
       AND NULLIF(LTRIM(RTRIM(c.SeccionDeProduccion)), '') IS NOT NULL
       AND (@family = '' OR pf.Description = @family)
       AND (@subfamily = '' OR psf.Description = @subfamily)
-      AND (@includeOmitted = 1 OR (${catalogExclusionCondition}))
     GROUP BY c.SeccionDeProduccion
     ORDER BY type, value;
   `);
