@@ -140,7 +140,8 @@ La app avisa en `/api/health` y bloquea el guardado si se configura una ruta UNC
 ### Documentos de RPS (pestaña «Documentos» de la ficha de artículo)
 
 RPS guarda las fichas técnicas y certificados como rutas de red (`file://\\192.168.0.128\RPS\COMPRAS\...`).
-El navegador no puede abrir esas rutas desde una web, así que el botón «Abrir» los sirve el propio servidor.
+El navegador no puede abrir esas rutas desde una web, así que los sirve el propio servidor: «Ver» abre PDF,
+imágenes y texto en el visor de la web (el de CoordinaOT, con pdf.js) y el resto de formatos se descarga.
 En Windows funciona sin configurar nada; en Linux hay que montar la carpeta compartida **RPS** (es otra
 distinta de `Oftecnica`) y decir dónde está. Basta con permiso de **lectura**:
 
@@ -160,7 +161,7 @@ RPS_SHARE_ROOT=/mnt/rps-documentos
 ```
 
 Tras cambiar `.env`, `pm2 restart materiales-ot`. Se comprueba en `/api/health`: `"rpsDocuments": true`. Mientras no esté montada,
-la ficha no muestra «Abrir» y solo deja copiar la ruta. El servidor nunca sirve nada fuera de esa carpeta.
+la ficha no muestra «Ver» ni «Descargar» y solo deja copiar la ruta. El servidor nunca sirve nada fuera de esa carpeta.
 
 ---
 

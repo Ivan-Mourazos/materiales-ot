@@ -3,27 +3,38 @@
 /* El fondo de Asignaciones tiene tablas anchas: se recorta mientras la ficha está abierta
    para que el navegador móvil no reduzca también el diálogo al ancho de esas tablas. */
 body:has(.article-sheet-dialog[open]) > #root { max-width: 100vw; overflow: clip; }
-.article-sheet-dialog .article-sheet-modal { width: min(1140px, 96vw); max-width: calc(100vw - 48px); min-width: 0; height: min(900px, 92dvh); max-height: 92dvh; padding: 0; display: flex; flex-direction: column; overflow: hidden; color: var(--text); background: var(--surface); }
+.article-sheet-dialog .article-sheet-modal { width: min(1140px, 96vw); max-width: calc(100vw - 48px); min-width: 0; height: min(900px, 92dvh); max-height: 92dvh; padding: 0; display: flex; flex-direction: column; gap: 0; overflow: hidden; color: var(--text); background: var(--surface); }
 .sheet-header { display: flex; align-items: flex-start; gap: 22px; padding: 26px 28px 20px; flex: none; border-bottom: 1px solid var(--border); }
 .sheet-header .article-thumb-lg { width: 116px; height: 116px; flex: 0 0 116px; border-radius: 20px; background: var(--surface-2); }
 .sheet-identity { flex: 1; min-width: 0; }
 .sheet-code { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.sheet-code h2 { font-size: 22px; margin: 0; overflow-wrap: anywhere; }
-.sheet-description { font-size: 17px; line-height: 1.45; margin: 7px 0; }
+.sheet-code h2 { overflow-wrap: anywhere; }
+/* Con .article-sheet-modal delante: si no, ganan los márgenes generales de `.modal h2` y `.modal p`
+   (dialogs.css) y el código queda más alto que su estado y su botón de copiar */
+.article-sheet-modal .sheet-code h2 { margin: 0; }
+.article-sheet-modal .sheet-description { margin: 5px 0; }
 .sheet-muted { color: var(--text-muted); font-size: 13px; line-height: 1.6; }
 .sheet-header p.sheet-muted { margin: 3px 0; }
+/* Copiar va delante de lo que copia y sin fondo: es un apoyo, no una acción principal. El margen
+   negativo deja el dibujo (no la caja) alineado con el texto de debajo. */
+.sheet-copy { display: inline-flex; align-items: center; flex: none; gap: 6px; }
+.sheet-copy-button { display: grid; place-items: center; width: 28px; height: 28px; margin: 0 -2px 0 -6px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--text-muted); cursor: pointer; transition: color 120ms ease; }
+.sheet-copy-button:hover { color: var(--text); }
+.sheet-copy-button svg { width: 16px; height: 16px; }
 .sheet-copy-status { font-size: 12px; color: var(--text-muted); }
 .sheet-chips,.sheet-badges { display: flex; flex-wrap: wrap; gap: 7px; margin: 12px 0 0; }
 .sheet-chips > span { background: var(--surface-2); padding: 6px 11px; border-radius: 10px; font-size: 12px; }
 .sheet-badges > span { background: var(--sheet-warning-bg); color: var(--sheet-warning); border-radius: 8px; padding: 5px 9px; font-size: 12px; font-weight: 650; }
-.sheet-tabs { display: flex; min-width: 0; margin: 16px 26px 0; flex-shrink: 0; overflow-x: auto; gap: 4px; }
+.sheet-tabs { display: flex; min-width: 0; margin: 16px 28px 0; flex-shrink: 0; overflow-x: auto; gap: 4px; }
 .sheet-tabs .pestana { white-space: nowrap; flex: 1 0 auto; justify-content: center; font-size: 13px; }
-.sheet-body { overflow-y: auto; min-height: 0; min-width: 0; flex: 1; padding: 22px 28px; scrollbar-gutter: stable; }
+.sheet-body { overflow-y: auto; min-height: 0; min-width: 0; flex: 1; padding: 22px 18px 22px 28px; scrollbar-width: thin; scrollbar-gutter: stable; } /* 18 + 10 de la barra fina = 28, como la cabecera */
 .sheet-body h3 { margin: 25px 0 12px; font-size: 16px; }
-.sheet-body h3:first-child { margin-top: 0; }
+/* Los paneles ocultos de Variantes y Uso van delante de Compras y Documentos */
+.sheet-body h3:first-child,.sheet-body > [hidden] + h3 { margin-top: 0; }
 .sheet-body p { line-height: 1.55; }
 .sheet-footer { padding: 10px 28px; border-top: 1px solid var(--border); font-size: 11px; color: var(--text-muted); }
 .sheet-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.article-sheet-modal .sheet-metrics + p { margin-top: 14px; }
 .sheet-metric { display: flex; flex-direction: column; gap: 9px; background: var(--surface-2); padding: 19px; border-radius: 16px; min-width: 0; }
 .sheet-metric > span { color: var(--text-muted); font-size: 12px; font-weight: 600; }
 .sheet-metric > strong { font-size: 23px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -48,10 +59,10 @@ body:has(.article-sheet-dialog[open]) > #root { max-width: 100vw; overflow: clip
 .sheet-specs dd { margin: 2px 0 0; font-weight: 550; }
 .sheet-warning { color: var(--sheet-warning); }
 .sheet-error { padding: 20px; background: var(--sheet-warning-bg); border-radius: 12px; }
-.sheet-empty { padding: 16px 0; }
-.sheet-path { display: flex; align-items: start; gap: 8px; }
+.article-sheet-modal .sheet-chips + .sheet-empty { margin-top: 14px; }
+.sheet-path { display: flex; align-items: center; gap: 8px; }
 .sheet-path code { overflow-wrap: anywhere; white-space: pre-wrap; flex: 1; font-size: 12px; user-select: text; }
-.sheet-filter { display: grid; gap: 8px; font-size: 13px; }
+.sheet-filter { display: grid; gap: 8px; margin-bottom: 14px; font-size: 13px; }
 .sheet-filter input { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); color: var(--text); }
 .sheet-variants { display: grid; gap: 8px; }
 .sheet-variant { display: flex; justify-content: space-between; gap: 20px; width: 100%; text-align: left; padding: 16px; border: 1px solid var(--border); border-radius: 13px; background: var(--surface); color: var(--text); cursor: pointer; }
@@ -84,16 +95,28 @@ html[data-estilo='hero'][data-theme='dark'] .article-sheet-dialog .sheet-tabs > 
   .sheet-variant { gap: 10px; flex-direction: column; }
 }
 
-/* Documentos: el nombre y, a la derecha, «Abrir» */
-.sheet-doc-head {
+/* Documentos: los datos a la izquierda y «Ver» centrado a la derecha */
+.sheet-doc {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 20px;
 }
-.sheet-doc-head .button svg {
-  width: 14px;
-  height: 14px;
+.sheet-doc-info {
+  flex: 1;
+  min-width: 0;
+}
+.sheet-doc-info p.sheet-muted {
+  margin: 3px 0 5px;
+}
+/* El botón no hace la línea más alta que el texto: el relleno de la tarjeta queda igual arriba y abajo */
+.sheet-path .sheet-copy-button {
+  height: 20px;
+}
+.sheet-doc-info .sheet-path code {
+  color: var(--text-muted);
+}
+.sheet-doc > .button {
+  flex: none;
 }
 
 /* Foto de la ficha: se pulsa para verla en grande (PhotoZoom.tsx) */

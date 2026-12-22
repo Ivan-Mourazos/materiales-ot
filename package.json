@@ -1,6 +1,6 @@
 {
   "name": "materiales-ot",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "description": "Web app para generar reservas de materiales desde una base de datos de articulos.",
@@ -21,6 +21,7 @@
     "express": "^5.1.0",
     "lucide-react": "^0.468.0",
     "mssql": "^12.1.0",
+    "pdfjs-dist": "6.1.200",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

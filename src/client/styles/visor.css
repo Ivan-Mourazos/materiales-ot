@@ -1,0 +1,262 @@
+/* ============================================================
+   Visor de documentos (components/visor), traído de CoordinaOT.
+   El telón es oscuro en los dos temas: la hoja es lo que destaca.
+   ============================================================ */
+
+.visor-documento {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: rgba(9, 9, 11, 0.92);
+  backdrop-filter: blur(12px);
+  color: #fff;
+  color-scheme: dark;
+}
+/* Solo abierto: con `display` a secas se vería también cerrado */
+.visor-documento[open] {
+  display: flex;
+  flex-direction: column;
+}
+.visor-documento::backdrop { background: transparent; }
+.article-sheet-dialog .visor-documento:focus-visible,
+.article-sheet-dialog .visor-scroll:focus-visible { outline: none; }
+
+/* ── Barra ── */
+.visor-barra {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 16px;
+}
+.visor-nombre {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.visor-tipo {
+  flex: none;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}
+.visor-cuenta {
+  flex: none;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.visor-acciones,
+.visor-grupo {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+.visor-acciones { margin-left: auto; }
+.visor-separador {
+  width: 1px;
+  height: 20px;
+  margin: 0 6px;
+  background: rgba(255, 255, 255, 0.22);
+}
+.visor-boton {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+.visor-boton:hover { background: rgba(255, 255, 255, 0.2); }
+.visor-boton:is([aria-pressed='true'], .puesto) {
+  background: var(--color-brand-400);
+  color: var(--on-accent);
+}
+.visor-boton svg { width: 16px; height: 16px; }
+
+/* ── Documento ── */
+.visor-cuerpo {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 0 16px 16px;
+}
+/* La barra de desplazamiento reserva su hueco (la hoja no salta) y solo se
+   pinta al pasar el ratón */
+.visor-scroll {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color 150ms ease;
+}
+.visor-scroll:hover { scrollbar-color: rgba(255, 255, 255, 0.28) transparent; }
+.visor-hojas {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  width: fit-content;
+  margin: 0 auto;
+}
+.visor-hueco-hoja {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.visor-hueco-continuo { display: contents; }
+/* Toda la sombra cabe en 16 px por debajo de la hoja (MARGEN_PIE en
+   VisorPdf.tsx): lo que se saliera lo cortaría el borde en una raya */
+.visor-hoja {
+  border-radius: 12px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.25),
+    0 2px 3px rgba(0, 0, 0, 0.35),
+    0 6px 10px -4px rgba(0, 0, 0, 0.45),
+    0 10px 16px -10px rgba(0, 0, 0, 0.55);
+}
+.visor-pagina {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+}
+.visor-pagina canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.visor-cargando {
+  display: grid;
+  place-items: center;
+  color: #71717a;
+  font-size: 13px;
+}
+.visor-texto {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  color-scheme: light;
+}
+.visor-aviso {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 24px;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 14px;
+  text-align: center;
+}
+/* Con .visor-documento delante: si no, gana el color de `.modal p` y en claro no se lee */
+.visor-documento .visor-aviso p { margin: 0; color: inherit; }
+.visor-aviso a { color: #fff; }
+
+/* ── Foto con zoom ── */
+.visor-foto {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  touch-action: none;
+}
+.visor-foto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+}
+.visor-zoom {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(24, 24, 27, 0.88);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16);
+  transform: translateX(-50%);
+  cursor: default;
+}
+.visor-zoom button {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+}
+.visor-zoom button:hover { background: rgba(255, 255, 255, 0.18); }
+.visor-zoom svg { width: 15px; height: 15px; }
+.visor-zoom .visor-zoom-ajustar {
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.visor-zoom-valor {
+  width: 44px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* ── Pasar de documento ── */
+.visor-flecha {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(24, 24, 27, 0.72);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
+  color: #fff;
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: background-color 120ms ease;
+}
+.visor-flecha:hover { background: rgba(24, 24, 27, 0.95); }
+.visor-flecha svg { width: 20px; height: 20px; }
+.visor-flecha.izquierda { left: 32px; }
+.visor-flecha.derecha { right: 32px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .visor-boton,
+  .visor-flecha,
+  .visor-scroll { transition: none; }
+}

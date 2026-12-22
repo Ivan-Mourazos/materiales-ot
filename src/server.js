@@ -309,7 +309,7 @@ app.get('/api/article-image/:code', async (req, res, next) => {
 });
 
 // ¿Llega este servidor a la carpeta de documentos de RPS? Se mira como mucho una vez por minuto:
-// cuando IT la monte, «Abrir» aparece solo en la ficha, sin reiniciar.
+// cuando IT la monte, «Ver» y «Descargar» aparecen solos en la ficha, sin reiniciar.
 let rpsDocumentsAccess = { checkedAt: 0, ok: false };
 async function canOpenRpsDocuments() {
   if (Date.now() - rpsDocumentsAccess.checkedAt < 60_000) return rpsDocumentsAccess.ok;
@@ -409,7 +409,7 @@ for (const section of ['opening', 'variants', 'usage']) {
     if (!idArticle || idArticle.length > 80) return res.status(400).json({ error: 'Falta un artículo válido.' });
     try {
       const data = await getArticleSheet(idArticle, section, req.query);
-      // La ficha solo ofrece «Abrir» en los documentos si este servidor llega a la carpeta de RPS
+      // La ficha solo ofrece ver o descargar los documentos si este servidor llega a la carpeta de RPS
       if (data && section === 'opening') data.documentsCanOpen = await canOpenRpsDocuments();
       res.status(data ? 200 : 404).json(data || { error: 'No se encontró el artículo en RPS.' });
     } catch (error) {

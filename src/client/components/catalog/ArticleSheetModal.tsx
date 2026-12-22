@@ -1,11 +1,13 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, Check, Copy, X, ExternalLink, ZoomIn } from 'lucide-react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ArrowLeft, Check, Copy, Download, Eye, X, ZoomIn } from 'lucide-react';
 import type { Article } from '../../types';
 import type { ArticleSheet, SheetArticle, Usage, Variants } from '../../articleSheetTypes';
 import { articleStatus } from '../../articleStatus';
+import { documentKind, documentUrl } from '../../rpsDocument';
 import { ArticleThumb } from '../common/ArticleThumb';
 import { PhotoZoom } from '../common/PhotoZoom';
 import { ModelDialog } from '../common/ModelDialog';
+import { VisorDocumento, type DocumentoAbrible } from '../visor/VisorDocumento';
 
 /** Las líneas guardadas solo conservan el código; RPS resuelve el identificador real. */
 export function ArticleSheetByCode({ code, onClose }: { code: string; onClose: () => void }) {
@@ -39,9 +41,10 @@ async function read<T>(url: string, signal: AbortSignal): Promise<T> {
 function CopyButton({ value, label }: { value: string; label: string }) {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState(false);
-  return <><button className="icon-button" type="button" aria-label={label} title={copied ? 'Copiado' : label} onClick={async () => {
+  // El icono pasa a un visto; el texto «Copiado» es para lectores de pantalla. El fallo sí se escribe.
+  return <span className="sheet-copy"><button className="sheet-copy-button" type="button" aria-label={label} title={copied ? 'Copiado' : label} onClick={async () => {
     try { await navigator.clipboard.writeText(value); setCopied(true); setError(false); } catch { setError(true); }
-  }}>{copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}</button><span className="sheet-copy-status" role="status">{copied ? 'Copiado' : error ? 'No se pudo copiar. Selecciona el texto para copiarlo.' : ''}</span></>;
+  }}>{copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}</button><span className={error ? 'sheet-copy-status' : 'sr-only'} role="status">{error ? 'No se pudo copiar. Selecciona el texto para copiarlo.' : copied ? 'Copiado' : ''}</span></span>;
 }
 
 export function ArticleSheetModal({ article, onClose }: { article: Article; onClose: () => void }) {
@@ -97,7 +100,7 @@ function SheetContent({ article, titleId, onClose, onSelect, onBack }: { article
       )}
       {zoom && <PhotoZoom code={a?.code || article.code} description={a?.description || article.description} onClose={() => setZoom(false)} />}
       <div className="sheet-identity">
-        <div className="sheet-code">{onBack && <button className="icon-button" aria-label="Volver al artículo anterior" onClick={onBack}><ArrowLeft /></button>}<h2 id={titleId}>{a?.code || article.code}</h2>{(a || article.isActive !== undefined) && <span className={`status-chip ${status.kind}`}>{status.label}</span>}<CopyButton value={a?.code || article.code} label="Copiar código" /></div>
+        <div className="sheet-code">{onBack && <button className="icon-button" aria-label="Volver al artículo anterior" onClick={onBack}><ArrowLeft /></button>}<CopyButton value={a?.code || article.code} label="Copiar código" /><h2 id={titleId}>{a?.code || article.code}</h2>{(a || article.isActive !== undefined) && <span className={`status-chip ${status.kind}`}>{status.label}</span>}</div>
         <p className="sheet-description">{a?.description || article.description}</p>
         {a && <><p className="sheet-muted">{[a.family, a.subfamily].filter(Boolean).join(' / ')} · Unidad de stock: {a.unitCode}</p>{a.genericCode && <p className="sheet-muted">Genérico: <strong>{a.genericCode}</strong> · {a.genericDescription}</p>}<div className="sheet-chips">{a.attributes.map(x => <span key={x.slot}>{attributeLabel(a, x)}: <strong>{x.value}</strong></span>)}</div><BlockBadges article={a} shown={status.label} /></>}
       </div>
@@ -114,7 +117,7 @@ function SheetContent({ article, titleId, onClose, onSelect, onBack }: { article
         <div hidden={tab !== 'variants'}><VariantPanel id={article.idArticle} active={tab === 'variants'} onSelect={onSelect} /></div>
         {tab === 'purchases' && <Purchases sheet={sheet} />}
         <div hidden={tab !== 'usage'}><UsagePanel id={article.idArticle} active={tab === 'usage'} /></div>
-        {tab === 'documents' && <><h3>Documentos del artículo y del genérico</h3>{sheet.documentsCanOpen ? <p className="sheet-muted">Fichas y certificados enlazados en RPS. «Abrir» los muestra en una pestaña nueva.</p> : <p className="sheet-muted">Fichas y certificados enlazados en RPS. Abrirlos desde la web estará disponible cuando el servidor tenga acceso a la carpeta de RPS; mientras tanto, copia la ruta y ábrela desde un equipo de la oficina.</p>}{sheet.documents.length ? sheet.documents.map(d => <article className="sheet-card" key={d.id}><div className="sheet-doc-head"><strong>{d.name}</strong>{d.path && sheet.documentsCanOpen && <a className="button button-muted button-sm" href={`/api/article-document?idArticle=${encodeURIComponent(article.idArticle)}&id=${encodeURIComponent(d.id)}`} target="_blank" rel="noreferrer"><ExternalLink aria-hidden="true" />Abrir</a>}</div><p>{d.type} · {d.origin === 'propio' ? 'Propio del artículo' : 'Del genérico'}</p><div className="sheet-path"><code>{d.path || 'Sin ruta informada'}</code>{d.path && <CopyButton value={d.path} label={`Copiar ruta de ${d.name}`} />}</div></article>) : <Empty>Sin documentos enlazados.</Empty>}</>}
+        {tab === 'documents' && <Documents sheet={sheet} idArticle={article.idArticle} />}
       </>}
     </section>
     {/* Hora de la consulta en la hora local de quien mira (antes salía en UTC: una hora menos en invierno) */}
@@ -135,6 +138,32 @@ function BlockBadges({ article: a, shown }: { article: Pick<SheetArticle, 'block
   const inactive = a.inactiveDate && a.inactiveDate <= new Date().toISOString().slice(0, 10);
   const labels = [a.blockedPurchase && 'No se compra', a.blockedManufacturing && 'No se fabrica', a.blockedSales && 'No se vende', a.blockedMaintenance && 'Bloq. mantenimiento', inactive && 'De baja'].filter(label => label && label !== shown);
   return labels.length ? <div className="sheet-badges">{labels.map(label => <span key={String(label)}>{label}</span>)}</div> : null;
+}
+/** Documentos enlazados en RPS: los que el navegador sabe enseñar se abren en el visor; el resto se descarga. */
+function Documents({ sheet, idArticle }: { sheet: ArticleSheet; idArticle: string }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const viewable = useMemo<DocumentoAbrible[]>(() => !sheet.documentsCanOpen ? [] : sheet.documents.flatMap(d => {
+    const kind = documentKind(d.path);
+    return kind ? [{ id: d.id, nombre: d.name, tipo: d.type, clase: kind, url: documentUrl(idArticle, d.id) }] : [];
+  }), [sheet, idArticle]);
+  return <>
+    <h3>Documentos del artículo y del genérico</h3>
+    {!sheet.documentsCanOpen && sheet.documents.length > 0 && <p className="sheet-muted">Abrirlos desde la web estará disponible cuando el servidor tenga acceso a la carpeta de RPS; mientras tanto, copia la ruta y ábrela desde un equipo de la oficina.</p>}
+    {sheet.documents.length ? sheet.documents.map(d => {
+      const index = viewable.findIndex(v => v.id === d.id);
+      return <article className="sheet-card sheet-doc" key={d.id}>
+        <div className="sheet-doc-info">
+          <strong>{d.name}</strong>
+          <p className="sheet-muted">{d.type} · {d.origin === 'propio' ? 'Propio del artículo' : 'Del genérico'}</p>
+          <div className="sheet-path">{d.path && <CopyButton value={d.path} label={`Copiar ruta de ${d.name}`} />}<code>{d.path || 'Sin ruta informada'}</code></div>
+        </div>
+        {index >= 0
+          ? <button className="button button-muted button-sm" type="button" aria-label={`Ver ${d.name}`} onClick={() => setOpen(index)}><Eye aria-hidden="true" />Ver</button>
+          : d.path && sheet.documentsCanOpen && <a className="button button-muted button-sm" href={documentUrl(idArticle, d.id)} download aria-label={`Descargar ${d.name}`}><Download aria-hidden="true" />Descargar</a>}
+      </article>;
+    }) : <Empty>Sin documentos enlazados.</Empty>}
+    {open !== null && viewable[open] && <VisorDocumento documentos={viewable} indice={open} onIr={setOpen} onCerrar={() => setOpen(null)} />}
+  </>;
 }
 function Empty({ children }: { children: ReactNode }) { return <p className="sheet-muted sheet-empty">{children}</p>; }
 function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) { return <div role="alert" className="sheet-error"><p>{message}</p><button type="button" className="secondary-button" onClick={onRetry}>Reintentar</button></div>; }

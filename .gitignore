@@ -1,6 +1,7 @@
 node_modules/
 .env
 dist/
+public/pdfjs/
 exports/
 .logs/
 npm-debug.log*

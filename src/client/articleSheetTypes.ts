@@ -23,7 +23,7 @@ export type ArticleSheet = {
     tariffs: Tariff[];
   };
   documents: { id: string; name: string; type: string; path: string; origin: string }[];
-  /** El servidor llega a la carpeta de documentos de RPS: se puede ofrecer «Abrir». */
+  /** El servidor llega a la carpeta de documentos de RPS: se puede ofrecer «Ver» o «Descargar». */
   documentsCanOpen?: boolean;
 };
 export type Variants = { total: number; offset: number; limit: number; articles: (Article & { attributes: string[]; blockedSales: boolean; blockedMaintenance: boolean })[] };

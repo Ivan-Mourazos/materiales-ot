@@ -23,3 +23,6 @@ trustPolicy: no-downgrade
 trustPolicyExclude:
   - semver
   - undici-types
+# pdf.js solo se usa en el navegador: su lienzo nativo para Node no hace falta en el servidor
+ignoredOptionalDependencies:
+  - '@napi-rs/canvas'
