@@ -98,7 +98,7 @@ export function ModelTransferModal({
               aria-describedby="multiplier-hint"
               onChange={(e) => setMultiplierInput(e.target.value)}
             />
-            <span id="multiplier-hint" className={validMultiplier ? 'field-hint' : 'field-error'}>{validMultiplier ? 'Multiplica la cantidad base de cada material. Las líneas sin cantidad siguen vacías.' : 'Introduce una cantidad mayor que cero.'}</span>
+            <span id="multiplier-hint" className={validMultiplier ? 'field-hint' : 'field-error'}>{validMultiplier ? 'Multiplica la cantidad de cada material.' : 'Introduce una cantidad mayor que cero.'}</span>
           </label>
 
           <div className="transfer-mode-selector">
@@ -108,19 +108,19 @@ export function ModelTransferModal({
                 checked={replaceExisting}
                 onChange={(e) => setReplaceExisting(e.target.checked)}
               />
-              <span>Reemplazar las OFs existentes en el formulario</span>
+              <span>Reemplazar las OFs de la asignación</span>
             </label>
             <span className="field-hint">
               {replaceExisting
-                ? 'Se sustituirán las OF actuales. Podrás deshacer el cambio.'
-                : 'Se añadirán estas partes como nuevas tarjetas de OF a lo que ya tengas.'}
+                ? 'Se puede deshacer.'
+                : 'Se añaden a lo que ya tengas.'}
             </span>
           </div>
         </div>
 
         <div className="transfer-parts-toolbar">
           <span className="parts-count-label">
-            Partes a generar como OFs ({selectedParts.length} de {model.parts.length}):
+            {selectedParts.length} de {model.parts.length} partes
           </span>
           <div className="quick-selection-buttons">
             <button className="button button-ghost-sm" type="button" onClick={selectAll}>

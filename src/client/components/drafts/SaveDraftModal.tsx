@@ -80,7 +80,7 @@ export function SaveDraftModal({
             {isEditingExisting && !saveAsNew ? 'Actualizar borrador' : 'Guardar como borrador'}
           </h2>
           <p className="modal-subtitle">
-            Guarda el pedido a medias para continuarlo en cualquier momento desde la pestaña de Borradores.
+            Lo sigues cuando quieras desde Borradores.
           </p>
         </div>
         <button
@@ -144,8 +144,8 @@ export function SaveDraftModal({
           />
         </label>
 
-        <label className="field">
-          <span>Notas o comentarios</span>
+        <label className="field draft-notes-field">
+          <span>Notas</span>
           <textarea
             rows={3}
             value={notes}
@@ -167,7 +167,6 @@ export function SaveDraftModal({
       </div>
 
       <div className="save-draft-preview">
-        <h4>Contenido que se guardará en el borrador:</h4>
         <div className="save-draft-stats">
           <div className="save-draft-stat">
             <strong>{ofs.length}</strong>

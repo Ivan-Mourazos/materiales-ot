@@ -82,18 +82,24 @@
 
 /* Buscador de artículos: miniatura a la izquierda de las tres líneas de texto */
 .result-item:has(> .article-thumb) {
-  grid-template-columns: 34px minmax(0, 1fr);
-  column-gap: 10px;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  column-gap: 12px;
 }
 
 .result-item > .article-thumb {
-  grid-row: 1 / span 3;
+  grid-row: 1 / span 2;
   align-self: center;
 }
 
 .result-item:has(> .article-thumb) > :not(.article-thumb) {
   grid-column: 2;
 }
+.result-item:has(> .article-thumb) > :is(.result-stock, em) {
+  grid-column: 3;
+  text-align: right;
+}
+.result-item:has(> .article-thumb) > .result-stock { grid-row: 1; }
+.result-item:has(> .article-thumb) > em { grid-row: 2; }
 
 /* Ficha de stock con foto: la columna del icono crece hasta la foto */
 .stock-detail-head:has(> .article-thumb-lg) {

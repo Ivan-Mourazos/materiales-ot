@@ -71,7 +71,6 @@ function QuickStockSearch({ onClose, onPick }: { onClose: () => void; onPick: (a
         </div>
         <div>
           <h2 id="quick-stock-title">Consultar artículo</h2>
-          <p className="modal-subtitle">Busca por código o descripción y elige el artículo para abrir su ficha.</p>
         </div>
         <button className="icon-button" type="button" onClick={onClose} title="Cerrar" aria-label="Cerrar">
           <X aria-hidden="true" />

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { AlertTriangle, ArrowRight } from 'lucide-react';
 import type { MissingQuantity } from '../../quantities';
-import { formatDisplayText } from '../../utils';
+import { formatDescription } from '../../utils';
 
 /** Aviso que bloquea la generación mientras haya líneas sin cantidad. Cada fila lleva a su campo. */
 export function MissingQuantitiesDialog({
@@ -62,7 +62,7 @@ export function MissingQuantitiesDialog({
                 <span className="missing-item-of">{item.ofLabel}</span>
                 <span className="missing-item-code">
                   {item.code}
-                  {item.description && <em>{formatDisplayText(item.description)}</em>}
+                  {item.description && <em>{formatDescription(item.description)}</em>}
                 </span>
                 <ArrowRight aria-hidden="true" />
               </button>

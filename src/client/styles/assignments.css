@@ -416,6 +416,24 @@ input:is([type='checkbox'], [type='radio']) {
   color: var(--ink-2);
 }
 
+/* A la derecha, el stock y la familia; en listas estrechas, solo el stock */
+.results {
+  container-type: inline-size;
+}
+.result-item > .result-stock {
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.result-item > .result-stock.none {
+  color: var(--ink-3);
+  font-weight: 400;
+}
+@container (max-width: 520px) {
+  .result-item > em { display: none; }
+}
+
 .empty-result {
   padding: 14px 12px;
   color: var(--ink-3);
@@ -487,11 +505,9 @@ input:is([type='checkbox'], [type='radio']) {
 .materials-table th,
 .catalog-table th {
   color: var(--ink-3);
-  font-size: 11px;
-  font-weight: 650;
-  letter-spacing: 0.06em;
+  font-size: 12px;
+  font-weight: 600;
   text-align: left;
-  text-transform: uppercase;
 }
 
 .materials-table td strong {

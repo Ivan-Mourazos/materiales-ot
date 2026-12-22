@@ -17,7 +17,8 @@ import type {
   OrderDraft,
   PersistedState
 } from './types';
-import { roundQuantity, uid } from './utils';
+import { roundQuantity } from './quantities';
+import { uid } from './utils';
 import { mergeOrderOfs, type RpsOrderOf } from './orderOfs';
 import { iniciarPildoras } from './pildoraDeslizante';
 import { moveLine, moveLineBy, moveOf, moveOfBy } from './reorder';

@@ -4,7 +4,7 @@ import { draggingItem, dropPositionFor, endDrag, startDrag } from '../../dragSta
 import type { DropPosition } from '../../reorder';
 import type { Article, OfBlock } from '../../types';
 import { articleStatus } from '../../articleStatus';
-import { formatDisplayText } from '../../utils';
+import { formatDescription } from '../../utils';
 import { parseQuantityInput, type Quantity, type QuantityInput } from '../../quantities';
 import { ArticlePicker, type ArticlePickerHandle } from '../common/ArticlePicker';
 import { MaterialTable } from './MaterialTable';
@@ -197,7 +197,7 @@ export function OfCard({
 
       {selectedArticle && (
         <div className={`selected-article ${selectedArticle.widthWarning ? 'warning' : ''}`}>
-            <strong>{selectedArticle.code}</strong> · {formatDisplayText(selectedArticle.description) || ''}
+            <strong>{selectedArticle.code}</strong> · {formatDescription(selectedArticle.description) || ''}
             {selectedArticle.detectedWidth && ` · ancho ${selectedArticle.detectedWidth} cm`}
             {articleStatus(selectedArticle).kind !== 'active' && ` · ${articleStatus(selectedArticle).label} en RPS`}
           {selectedArticle.widthWarning && (

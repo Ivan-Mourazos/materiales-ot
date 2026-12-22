@@ -19,7 +19,7 @@ export function CategoryField({
         onChange={(e) => onChange(e.target.value)}
         list={listId}
         maxLength={40}
-        placeholder="Ej.: Escenarios, Toldos…"
+        placeholder="Ej.: Toldos"
         autoComplete="off"
       />
       <datalist id={listId}>

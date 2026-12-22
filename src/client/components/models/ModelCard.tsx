@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { ChevronDown, Copy, Edit2, FileDown, Layers, Play, Scale, Trash2 } from 'lucide-react';
 import type { AssignmentModel } from '../../types';
-import { authorText, formatDisplayText, formatNumber, historyDateFormat } from '../../utils';
+import { authorText, formatDescription, formatNumber, historyDateFormat } from '../../utils';
 import { countMissingQuantities, hasQuantity } from '../../quantities';
 import { MoreMenu } from '../common/MoreMenu';
 import { printMaterialList } from '../../printMaterialList';
@@ -144,7 +144,7 @@ export function ModelCard({
                           <td>
                             <strong>{mat.code}</strong>
                           </td>
-                          <td>{formatDisplayText(mat.description) || '-'}</td>
+                          <td>{formatDescription(mat.description) || '-'}</td>
                           <td>
                             {hasQuantity(mat.quantity)
                               ? formatNumber(mat.quantity)

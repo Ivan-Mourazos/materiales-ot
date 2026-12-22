@@ -98,8 +98,8 @@ export function SourcePickerModal({
           <h2 id={titleId}>{isModel ? 'Usar un modelo' : 'Traer de un borrador'}</h2>
           <p className="modal-subtitle">
             {isModel
-              ? 'Elige el modelo. Después marcas qué partes llevar a la asignación.'
-              : 'Elige el borrador. Después marcas qué OFs y artículos llevar. Llegan sin número de OF y el borrador de origen no cambia.'}
+              ? 'Después eliges qué partes llevar.'
+              : 'Después eliges qué OFs y artículos llevar. El borrador no cambia.'}
           </p>
         </div>
         <button className="icon-button" type="button" onClick={onClose} title="Cerrar" aria-label="Cerrar">

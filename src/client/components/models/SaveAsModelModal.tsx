@@ -96,11 +96,7 @@ export function SaveAsModelModal({
           </div>
           <div>
             <h2 id="save-model-title">{isUpdate ? 'Actualizar modelo' : 'Guardar como modelo'}</h2>
-            <p className="modal-subtitle">
-              {isUpdate
-                ? 'Guarda las partes y materiales actuales en el modelo que cargaste.'
-                : 'Reutiliza estas partes y materiales en futuras asignaciones.'}
-            </p>
+            {!sourceModel && <p className="modal-subtitle">Reutiliza estas partes y materiales en futuras asignaciones.</p>}
           </div>
           <button className="icon-button" type="button" onClick={requestClose} disabled={isSaving} title="Cerrar" aria-label="Cerrar">
             <X aria-hidden="true" />
@@ -122,7 +118,7 @@ export function SaveAsModelModal({
               />
               <span>
                 <strong>Actualizar “{sourceModel.name}”</strong>
-                <em>{sourceModel.reason ?? 'Guarda los cambios en el modelo que cargaste.'}</em>
+                <em>{sourceModel.reason ?? 'Sustituye lo que tenía guardado.'}</em>
               </span>
             </label>
             <label className="save-mode-option">
@@ -159,7 +155,7 @@ export function SaveAsModelModal({
         </div>
 
         <div className="save-as-model-preview">
-          <h4>Partes que se incluirán en el modelo ({partsToSave.length}):</h4>
+          <h4>{partsToSave.length} {partsToSave.length === 1 ? 'parte' : 'partes'}</h4>
           <div className="save-as-model-parts-list">
             {partsToSave.map((part, index) => (
               <div key={part.id} className="save-as-part-item">

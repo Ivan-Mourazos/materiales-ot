@@ -39,11 +39,9 @@ export function WhoAreYouDialog({
         </button>
       )}
       <div className="who-are-you-heading">
-        <span>Este navegador</span>
         <h2 id="who-are-you-title">¿Quién eres?</h2>
         <p>
-          Tu nombre queda apuntado en los borradores, modelos y reservas que crees, cambies o borres. Se cambia desde
-          tu nombre, arriba a la derecha.
+          Tu nombre queda apuntado en lo que crees, cambies o borres.
         </p>
       </div>
 

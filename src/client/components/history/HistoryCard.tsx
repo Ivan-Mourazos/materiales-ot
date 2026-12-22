@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { ChevronDown, Copy, FileSpreadsheet } from 'lucide-react';
 import type { HistoryEntry } from '../../types';
-import { formatDisplayText, formatNumber, historyDateFormat } from '../../utils';
+import { formatDescription, formatNumber, historyDateFormat } from '../../utils';
 
 export function HistoryCard({
   entry,
@@ -99,7 +99,7 @@ export function HistoryCard({
                       <td>
                         <strong>{line.code}</strong>
                       </td>
-                      <td>{formatDisplayText(line.description) || '-'}</td>
+                      <td>{formatDescription(line.description) || '-'}</td>
                       <td>{formatNumber(line.quantity)}</td>
                     </tr>
                   ))}

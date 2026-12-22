@@ -31,6 +31,13 @@
   min-width: 0;
 }
 
+/* Buscador y desplegables a la misma altura: si no, sus etiquetas no quedan en línea */
+.catalog-search-row :is(.catalog-search input, .apple-select-trigger) {
+  height: 40px;
+  min-height: 40px;
+  font-size: 13.5px;
+}
+
 .catalog-toggles-row {
   display: flex;
   flex-wrap: wrap;
@@ -269,6 +276,7 @@
 }
 
 .catalog-table th {
+  font-size: 12px;
   position: sticky;
   top: 0;
   z-index: 1;
@@ -287,10 +295,10 @@
 
 .catalog-table th:nth-child(1) { width: 220px; }
 .catalog-table th:nth-child(2) { min-width: 280px; }
-.catalog-table th:nth-child(3) { width: 220px; }
+.catalog-table th:nth-child(3) { width: 190px; }
 .catalog-table th:nth-child(4) { width: 130px; }
 .catalog-table th:nth-child(5) { width: 130px; }
-.catalog-table th:nth-child(6) { width: 130px; }
+.catalog-table th:nth-child(6) { width: 150px; }
 .catalog-table th:nth-child(7) { width: 210px; }
 
 .catalog-reference strong {
@@ -329,7 +337,7 @@
 .catalog-classification span {
   display: block;
   /* En px, no en %: con `table-layout: auto` un valor relativo deja crecer la celda */
-  max-width: 210px;
+  max-width: 180px;
   overflow: hidden;
   font-size: 12px;
   text-overflow: ellipsis;
@@ -337,8 +345,8 @@
 }
 
 .catalog-classification strong {
-  color: var(--ink-2);
-  font-weight: 600;
+  color: var(--ink);
+  font-weight: 500;
 }
 
 .catalog-classification span {
@@ -358,14 +366,15 @@
 }
 
 .catalog-format strong {
+  color: var(--ink);
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 500;
 }
 
 .catalog-format span {
   margin-top: 2px;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: 11.5px;
 }
 
 .catalog-format .width-warning {
@@ -379,7 +388,7 @@
   vertical-align: -2px;
 }
 
-.catalog-section {
+.catalog-table .catalog-section {
   color: var(--ink-2);
   font-size: 12px;
 }
@@ -432,10 +441,12 @@
   color: var(--ok-ink);
 }
 
+/* Sin existencias no es un dato que resaltar: texto a secas, alineado con las demás */
 .stock-badge.zero {
-  border-color: var(--border-strong);
-  background: var(--surface-3);
+  border-color: transparent;
+  background: none;
   color: var(--ink-3);
+  font-weight: 500;
 }
 
 .stock-badge.negative {
@@ -575,8 +586,9 @@ a.button {
   white-space: nowrap;
 }
 
-.catalog-reference .status-chip {
-  display: inline-flex;
+.catalog-reference .catalog-reference-inner .status-chip {
+  display: flex;
+  width: fit-content;
   min-width: 0;
   min-height: 0;
   margin-top: 4px;
@@ -584,8 +596,8 @@ a.button {
   font-size: 10.5px;
 }
 
-.catalog-reference .status-chip.blocked { color: var(--warn-ink); }
-.catalog-reference .status-chip.inactive { color: var(--danger-ink); }
+.catalog-reference .catalog-reference-inner .status-chip.blocked { color: var(--warn-ink); }
+.catalog-reference .catalog-reference-inner .status-chip.inactive { color: var(--danger-ink); }
 
 .catalog-more {
   position: sticky;

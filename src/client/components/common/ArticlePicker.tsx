@@ -3,7 +3,7 @@ import { Loader2, Search } from 'lucide-react';
 import { ArticleThumb } from './ArticleThumb';
 import type { Article } from '../../types';
 import { articleStatus } from '../../articleStatus';
-import { formatDisplayText } from '../../utils';
+import { formatDescription, formatDisplayText, formatNumber } from '../../utils';
 
 export type ArticlePickerHandle = { clear: () => void; typedArticle: () => Article | null };
 
@@ -131,8 +131,13 @@ export const ArticlePicker = forwardRef<ArticlePickerHandle, {
                 {article.code}
                 <StatusTag article={article} />
               </strong>
-              <span>{formatDisplayText(article.description)}</span>
-              <em>{[article.family, article.subfamily, article.productionSection].filter(Boolean).map((value) => formatDisplayText(value || '')).join(' · ')}</em>
+              <span>{formatDescription(article.description)}</span>
+              {article.stockTotal !== undefined && (
+                <b className={article.stockTotal ? 'result-stock' : 'result-stock none'}>
+                  {article.stockTotal ? `${formatNumber(article.stockTotal)} ${article.unitCode || ''}` : 'Sin stock'}
+                </b>
+              )}
+              <em>{[article.family, article.subfamily].filter(Boolean).map((value) => formatDisplayText(value || '')).join(' · ')}</em>
             </button>
           ))}
         </div>

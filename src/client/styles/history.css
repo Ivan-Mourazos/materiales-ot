@@ -407,7 +407,7 @@
 .model-dialog .source-picker-modal {
   width: min(720px, 100%);
 }
-.source-picker-search {
+.modal .source-picker-search {
   max-width: none;
   margin-bottom: 12px;
 }

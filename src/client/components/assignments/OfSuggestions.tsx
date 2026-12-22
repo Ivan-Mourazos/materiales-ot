@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Article, OfBlock } from '../../types';
 import type { QuantityInput } from '../../quantities';
 import { loadOfSuggestions, type OfSuggestions as Suggestions } from '../../ofSuggestions';
-import { formatDisplayText, formatNumber } from '../../utils';
+import { formatDescription, formatNumber } from '../../utils';
 import './ofSuggestions.css';
 
 export function OfSuggestions({ ofBlock, onAddLine }: {
@@ -35,7 +35,7 @@ export function OfSuggestions({ ofBlock, onAddLine }: {
       <p className="field-hint">Historial de {data.article}: {data.sampleSize} OFs de los últimos dos años. Materiales presentes en al menos la mitad. Cantidad: mediana por unidad de las OFs que lo gastaron × {formatNumber(data.units)} unidades de esta OF. Sin restos.</p>
       <button type="button" className="button button-secondary" onClick={() => suggestions.forEach(add)}>Añadir todos</button>
       <ul>{suggestions.map((line) => <li key={line.code}>
-        <div><strong>{line.code}</strong> · {formatDisplayText(line.description)} <span className="field-hint">en {line.occurrences} de {line.sampleSize} OFs</span></div>
+        <div><strong>{line.code}</strong> · {formatDescription(line.description)} <span className="field-hint">en {line.occurrences} de {line.sampleSize} OFs</span></div>
         <span>{formatNumber(line.quantity)}</span>
         <button type="button" className="button button-ghost-sm" onClick={() => add(line)} aria-label={`Añadir ${line.code}`}>Añadir</button>
       </li>)}</ul>

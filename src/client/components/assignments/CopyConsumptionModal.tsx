@@ -3,7 +3,7 @@ import { AlertTriangle, ArrowRight, CheckSquare, ChevronDown, ClipboardList, Dow
 import type { OfBlock } from '../../types';
 import type { RpsOrderOf } from '../../orderOfs';
 import { consumptionToOfBlocks, type ConsumptionReport, type LoadMode } from '../../consumptionLoad';
-import { formatDisplayText, formatNumber, uid } from '../../utils';
+import { formatDescription, formatDisplayText, formatNumber, uid } from '../../utils';
 import { ModelDialog } from '../common/ModelDialog';
 import { TriStateCheckbox } from '../common/TriStateCheckbox';
 import { allLineKeys, lineKey, ofSelectionState, toggleOf } from '../../reusePick';
@@ -146,8 +146,7 @@ export function CopyConsumptionModal({
         <div>
           <h2 id="copy-consumption-title">Copiar despiece real de otro pedido</h2>
           <p className="modal-subtitle">
-            Trae de RPS lo que se gastó de verdad en cada OF de un pedido ya fabricado (lo apuntado en el avance de obra),
-            no lo que se reservó.
+            Lo que se gastó de verdad en un pedido ya fabricado, no lo que se reservó.
           </p>
         </div>
         <button className="icon-button" type="button" onClick={onClose} disabled={isLoading} title="Cerrar" aria-label="Cerrar">
@@ -215,7 +214,7 @@ export function CopyConsumptionModal({
               <ul>
                 {report.transfers.map((transfer) => (
                   <li key={`${transfer.code}-${transfer.from}-${transfer.to}`}>
-                    <strong>{formatNumber(transfer.quantity)}</strong> {formatDisplayText(transfer.description) || transfer.code}{' '}
+                    <strong>{formatNumber(transfer.quantity)}</strong> {formatDescription(transfer.description) || transfer.code}{' '}
                     <span className="consumption-ofs">
                       OF {transfer.from} <ArrowRight aria-hidden="true" /> OF {transfer.to}
                     </span>
@@ -364,7 +363,7 @@ export function CopyConsumptionModal({
                               </td>
                               <td>{line.code}</td>
                               <td>
-                                {formatDisplayText(line.description)}
+                                {formatDescription(line.description)}
                                 {unplanned.has(line.code) && <span className="consumption-tag warn">no previsto</span>}
                               </td>
                               <td>{formatNumber(line.quantity ?? 0)}</td>
@@ -376,7 +375,7 @@ export function CopyConsumptionModal({
                         <p className="consumption-unused">
                           Reservado y sin gastar:{' '}
                           {source.unused
-                            .map((line) => `${formatDisplayText(line.description) || line.code} (${formatNumber(line.reserved)})`)
+                            .map((line) => `${formatDescription(line.description) || line.code} (${formatNumber(line.reserved)})`)
                             .join(', ')}
                         </p>
                       )}

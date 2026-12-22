@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { ArrowRight, CheckSquare, ChevronDown, Copy, Square, X } from 'lucide-react';
 import type { OfBlock } from '../../types';
 import { allLineKeys, buildPickedOfs, lineKey, ofSelectionState, toggleOf, type PickableOf } from '../../reusePick';
-import { formatDisplayText, formatNumber, uid } from '../../utils';
+import { formatDescription, formatDisplayText, formatNumber, uid } from '../../utils';
 import { ArticleThumb } from './ArticleThumb';
 import { ModelDialog } from './ModelDialog';
 import { TriStateCheckbox } from './TriStateCheckbox';
@@ -57,7 +57,7 @@ export function PickOfsModal({
         <div>
           <h2 id="reuse-history-title">Reutilizar {title}</h2>
           <p className="modal-subtitle">
-            Marca las OFs y los materiales que quieres llevar a la asignación. Llegan sin número de OF.
+            Las OFs llegan sin número.
           </p>
         </div>
         <button className="icon-button" type="button" onClick={onClose} title="Cerrar" aria-label="Cerrar">
@@ -67,7 +67,7 @@ export function PickOfsModal({
 
       <div className="transfer-parts-toolbar">
         <span className="parts-count-label">
-          {picked.length} de {sourceOfs.length} OFs · {pickedLines} líneas
+          {picked.length} de {sourceOfs.length} OFs · {pickedLines} {pickedLines === 1 ? 'línea' : 'líneas'}
         </span>
         <div className="quick-selection-buttons">
           <button className="button button-ghost-sm" type="button" onClick={() => setSelected(allLineKeys(sourceOfs))}>
@@ -111,7 +111,7 @@ export function PickOfsModal({
                           <input type="checkbox" checked={selected.has(key)} onChange={() => toggleLine(key)} />
                           <ArticleThumb key={line.code} code={line.code} />
                           <span className="reuse-code">{line.code}</span>
-                          <span className="reuse-desc">{formatDisplayText(line.description)}</span>
+                          <span className="reuse-desc">{formatDescription(line.description)}</span>
                           <span className="reuse-qty">{line.quantity == null ? 'sin cantidad' : formatNumber(line.quantity)}</span>
                         </label>
                       </li>

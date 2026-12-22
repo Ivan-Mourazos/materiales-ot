@@ -1,5 +1,4 @@
 import type { Article } from './types';
-export { roundQuantity } from './quantities';
 
 export function uid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -92,6 +91,11 @@ export function formatUnitLabel(article: Article) {
   const code = String(article.unitCode || '').trim();
   if (/^ML\s*\d+(?:[,.]\d+)?$/i.test(code)) return 'Metro lineal';
   return formatDisplayText(article.unitDescription) || code || '-';
+}
+
+/** Descripción de artículo para leer: RPS separa los atributos con «:» («MASACRIL 300 :NEGRO 2170 :120 AN»). */
+export function formatDescription(value?: string | null) {
+  return formatDisplayText(String(value || '').replace(/\s+:\s*|(?<!\d):(?=\S)/g, ' · '));
 }
 
 export function formatDisplayText(value?: string | null) {

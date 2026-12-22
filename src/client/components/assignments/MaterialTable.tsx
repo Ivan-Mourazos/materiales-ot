@@ -5,7 +5,7 @@ import type { DropPosition } from '../../reorder';
 import { ArticleThumb } from '../common/ArticleThumb';
 import { ArticleSheetByCode } from '../catalog/ArticleSheetModal';
 import type { OfBlock } from '../../types';
-import { formatDisplayText } from '../../utils';
+import { formatDescription } from '../../utils';
 import { hasQuantity, parseQuantityInput, quantityInputValue, type Quantity } from '../../quantities';
 import { useStockCheckContext } from '../../stockContext';
 
@@ -110,7 +110,7 @@ export function MaterialTable({
                   </span>
                 </td>
                 <td>
-                  {formatDisplayText(line.description)}
+                  {formatDescription(line.description)}
                   <StockBadges code={line.code} />
                 </td>
                 <td>

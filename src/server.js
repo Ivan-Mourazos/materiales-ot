@@ -309,7 +309,7 @@ app.get('/api/article-image/:code', async (req, res, next) => {
 });
 
 // ¿Llega este servidor a la carpeta de documentos de RPS? Se mira como mucho una vez por minuto:
-// cuando IT la monte, «Ver» y «Descargar» aparecen solos en la ficha, sin reiniciar.
+// cuando IT la monte, las vistas previas aparecen solas en la ficha, sin reiniciar.
 let rpsDocumentsAccess = { checkedAt: 0, ok: false };
 async function canOpenRpsDocuments() {
   if (Date.now() - rpsDocumentsAccess.checkedAt < 60_000) return rpsDocumentsAccess.ok;

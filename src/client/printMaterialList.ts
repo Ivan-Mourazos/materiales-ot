@@ -1,6 +1,6 @@
 import type { Quantity } from './quantities';
 import { hasQuantity } from './quantities';
-import { formatDisplayText, formatNumber, historyDateFormat } from './utils';
+import { formatDescription, formatNumber, historyDateFormat } from './utils';
 
 export type PrintableGroup = {
   title: string;
@@ -31,7 +31,7 @@ function renderGroup(group: PrintableGroup, quantityLabel: string) {
         .map(
           (m) => `<tr>
   <td class="code">${escapeHtml(m.code)}</td>
-  <td>${escapeHtml(formatDisplayText(m.description) || '-')}</td>
+  <td>${escapeHtml(formatDescription(m.description) || '-')}</td>
   <td class="qty">${hasQuantity(m.quantity) ? formatNumber(m.quantity) : '<span class="missing">sin cantidad</span>'}</td>
 </tr>`
         )

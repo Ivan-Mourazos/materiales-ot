@@ -10,7 +10,7 @@ import {
   Trash2
 } from 'lucide-react';
 import type { OrderDraft } from '../../types';
-import { authorText, formatDisplayText, formatNumber, historyDateFormat } from '../../utils';
+import { authorText, formatDescription, formatNumber, historyDateFormat } from '../../utils';
 import { countMissingQuantities, hasQuantity, sumQuantities } from '../../quantities';
 import { MoreMenu } from '../common/MoreMenu';
 import { printMaterialList } from '../../printMaterialList';
@@ -166,7 +166,7 @@ export function DraftCard({
                           <td>
                             <strong>{m.code}</strong>
                           </td>
-                          <td>{formatDisplayText(m.description) || '-'}</td>
+                          <td>{formatDescription(m.description) || '-'}</td>
                           <td style={{ textAlign: 'right' }}>
                             {hasQuantity(m.quantity)
                               ? formatNumber(m.quantity)

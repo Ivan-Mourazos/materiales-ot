@@ -3,7 +3,7 @@ import { AlertTriangle, ChevronDown, Loader2, MapPin, PackagePlus, RotateCcw, Ru
 import { ArticleThumb } from '../common/ArticleThumb';
 import type { Article, ArticleFilters, CatalogFilterState, OfBlock } from '../../types';
 import { articleStatus } from '../../articleStatus';
-import { formatDisplayText, formatNumber, formatUnitLabel } from '../../utils';
+import { formatDescription, formatDisplayText, formatNumber, formatUnitLabel } from '../../utils';
 import { parseQuantityInput, type QuantityInput } from '../../quantities';
 import { FilterSelect } from '../common/FilterSelect';
 import { ArticleSheetModal } from './ArticleSheetModal';
@@ -345,14 +345,14 @@ const ArticleRow = memo(function ArticleRow({
           title="Abrir la ficha del artículo"
           tabIndex={-1}
         >
-          <span>{formatDisplayText(article.description) || '-'}</span>
+          <span>{formatDescription(article.description) || '–'}</span>
         </button>
         {showProductLine && <em>{formatDisplayText(article.productLine)}</em>}
       </td>
       <td className="catalog-classification">
         {article.family && <strong>{formatDisplayText(article.family)}</strong>}
         {article.subfamily && <span>{formatDisplayText(article.subfamily)}</span>}
-        {!article.family && !article.subfamily && <span className="catalog-muted">-</span>}
+        {!article.family && !article.subfamily && <span className="catalog-muted">–</span>}
       </td>
       <td className="catalog-format" title={formatDisplayText(article.unitDescription)}>
         <strong>{formatUnitLabel(article)}</strong>
@@ -367,7 +367,7 @@ const ArticleRow = memo(function ArticleRow({
         )}
       </td>
       <StockCell article={article} onOpenStock={onOpenStock} />
-      <td className="catalog-section">{formatDisplayText(article.productionSection) || '-'}</td>
+      <td className="catalog-section">{formatDisplayText(article.productionSection) || '–'}</td>
       <td className="catalog-add-cell">
         <div className="row-add">
           <input
@@ -417,8 +417,7 @@ function StockCell({
         title="Ver existencias por almacén y paños"
       >
         <span className={`stock-badge ${isNegative ? 'negative' : isZero || stock == null ? 'zero' : 'positive'}`}>
-          <MapPin aria-hidden="true" />
-          {typeof stock === 'number' ? formatNumber(stock) : 'Sin stock'}
+          {stock ? <><MapPin aria-hidden="true" />{formatNumber(stock)}</> : 'Sin stock'}
         </span>
         {series > 0 && (
           <span className="stock-series">

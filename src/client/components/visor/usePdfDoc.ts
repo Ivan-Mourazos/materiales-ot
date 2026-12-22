@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
-import { crearCacheDocumentos } from '../../visorPdf';
+import { crearCacheDocumentos, escalaParaEncaje, TOPE_PIXEL_RATIO, type Medidas } from '../../visorPdf';
 import { cargarPdfJs, recursosPdfjs, workerCompartido } from './pdfjsCliente';
 
 /** Cinco: el que se ve, sus dos vecinos precargados y dos para volver atrás. */
@@ -65,4 +65,40 @@ export function usePdfDoc(url: string): { doc: PDFDocumentProxy | null; error: b
     };
   }, [url]);
   return estado.url === url ? estado : { doc: null, error: false };
+}
+
+// Las vistas previas van de una en una: abrir de golpe todos los PDF de un
+// artículo retrasaría el que se quiera ver mientras tanto.
+let turno: Promise<unknown> = Promise.resolve();
+
+/** Pinta la primera página en `lienzo`, a la escala en que cabe en `hueco`.
+ *  Siempre al doble de resolución: tan pequeñas, las líneas finas de un plano se
+ *  emborronan a tamaño justo. Devuelve false si ya no hace falta (`senal` cancelada antes de acabar). */
+export function pintarPrimeraPagina(
+  url: string,
+  lienzo: HTMLCanvasElement,
+  hueco: Medidas,
+  senal: AbortSignal
+): Promise<boolean> {
+  const tarea = turno.then(async () => {
+    if (senal.aborted) return false;
+    // Fijado mientras se pinta; después puede salir de la caché como cualquiera.
+    const soltar = cache.fijar(url);
+    try {
+      const { doc } = await cache.obtener(url);
+      const pagina = await doc.getPage(1);
+      if (senal.aborted) return false;
+      const base = pagina.getViewport({ scale: 1 });
+      const escala = escalaParaEncaje({ ancho: base.width, alto: base.height }, 0, hueco, 'Fit');
+      const viewport = pagina.getViewport({ scale: escala * TOPE_PIXEL_RATIO });
+      lienzo.width = Math.max(1, Math.floor(viewport.width));
+      lienzo.height = Math.max(1, Math.floor(viewport.height));
+      await pagina.render({ canvas: lienzo, viewport }).promise;
+      return !senal.aborted;
+    } finally {
+      soltar();
+    }
+  });
+  turno = tarea.catch(() => {});
+  return tarea;
 }

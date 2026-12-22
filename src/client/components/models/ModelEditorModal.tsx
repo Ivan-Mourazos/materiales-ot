@@ -3,7 +3,7 @@ import { ModelDialog } from '../common/ModelDialog';
 import { useRef, useState } from 'react';
 import { Layers, PackagePlus, Plus, Save, Trash2, X } from 'lucide-react';
 import type { Article, AssignmentModel, ModelPart } from '../../types';
-import { formatDisplayText, uid } from '../../utils';
+import { formatDescription, uid } from '../../utils';
 import { ArticlePicker, type ArticlePickerHandle } from '../common/ArticlePicker';
 import { addQuantities, parseQuantityInput, type Quantity } from '../../quantities';
 import { CategoryField } from './CategoryField';
@@ -180,9 +180,6 @@ export function ModelEditorModal({
             <h2 id="editor-modal-title">
               {initialModel ? `Editar modelo: ${initialModel.name}` : 'Crear modelo'}
             </h2>
-            <p className="modal-subtitle">
-              Configura las partes y los materiales que se asignarán a cada OF de este modelo.
-            </p>
           </div>
           <button className="icon-button" type="button" onClick={requestClose} disabled={isSaving} title="Cerrar" aria-label="Cerrar">
             <X aria-hidden="true" />
@@ -394,7 +391,7 @@ function PartEditorCard({
                 <td>
                   <strong>{m.code}</strong>
                 </td>
-                <td>{formatDisplayText(m.description) || '-'}</td>
+                <td>{formatDescription(m.description) || '-'}</td>
                 <td>
                   <QuantityCell line={m} onCommit={(value) => onUpdateMaterialQty(m.id, value)} />
                 </td>
