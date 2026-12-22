@@ -10,6 +10,73 @@ const indexOfRows = (rows, stock = []) => createArticleIndex({
   loadArticles: async () => rows, loadStock: async () => stock
 });
 
+const settleUsage = () => new Promise(resolve => setImmediate(resolve));
+
+test('solo el catálogo sin texto prioriza uso, con desempate por código y bloqueados y bajas al final', async () => {
+  const rows = [row('B'), row('A', { family: 'Zinc' }), row('C'), row('D', { blockedPurchase: true }),
+    row('E', { inactiveDate: new Date(0) })];
+  const index = createArticleIndex({
+    loadArticles: async () => rows, loadStock: async () => [],
+    loadUsage: async () => [{ code: 'C', uses: 3 }, { code: 'D', uses: 5 }, { code: 'E', uses: 6 }]
+  });
+  await index.warm();
+  await settleUsage();
+  assert.deepEqual(codes((await index.list()).articles), ['C', 'A', 'B', 'D', 'E']);
+  assert.deepEqual(codes((await index.list({ family: 'telas' })).articles), ['C', 'B', 'D', 'E']);
+  const baseline = indexOfRows(rows);
+  const options = { query: 'lona' };
+  assert.deepEqual(await index.list(options), await baseline.list(options));
+  assert.deepEqual(await index.search(options), await baseline.search(options));
+  assert.deepEqual(await index.search(), await baseline.search());
+});
+
+test('el uso pendiente o fallido no bloquea y se reintenta tras cinco minutos', async () => {
+  let time = 0;
+  let calls = 0;
+  let fail;
+  const index = createArticleIndex({
+    now: () => time, loadArticles: async () => [row('A'), row('B')], loadStock: async () => [],
+    loadUsage: async () => {
+      if (++calls === 1) return new Promise((_, reject) => { fail = reject; });
+      return [{ code: 'B', uses: 2 }];
+    }
+  });
+  await index.warm();
+  assert.equal(calls, 1);
+  assert.deepEqual(codes(await index.search()), ['A', 'B']);
+  assert.deepEqual(codes((await index.list()).articles), ['A', 'B']);
+  fail(new Error('uso'));
+  await settleUsage();
+  time = 299999;
+  assert.deepEqual(codes((await index.list()).articles), ['A', 'B']);
+  assert.equal(calls, 1);
+  time++;
+  await index.list();
+  await settleUsage();
+  assert.deepEqual(codes((await index.list()).articles), ['B', 'A']);
+  assert.equal(calls, 2);
+});
+
+test('recalcula al cambiar el maestro y vuelve a cargar uso a las 12 horas', async () => {
+  let time = 0;
+  let calls = 0;
+  const index = createArticleIndex({
+    now: () => time, loadArticles: async () => time ? [row('A'), row('B'), row('C')] : [row('A'), row('B')],
+    loadStock: async () => [],
+    loadUsage: async () => [{ code: ++calls === 1 ? 'B' : 'C', uses: 2 }]
+  });
+  await index.list();
+  await settleUsage();
+  time = 12 * 3600000 - 1;
+  assert.deepEqual(codes((await index.list()).articles), ['B', 'A', 'C']);
+  assert.equal(calls, 1);
+  time++;
+  await index.list();
+  await settleUsage();
+  assert.deepEqual(codes((await index.list()).articles), ['C', 'A', 'B']);
+  assert.equal(calls, 2);
+});
+
 test('acentos, ñ, tokens desordenados, literales y primera fila de cada artículo', async () => {
   const index = indexOfRows([
     row('Á_1', { description: 'Paño 5% [ANCHO 150]', productionSection: 'Confección',

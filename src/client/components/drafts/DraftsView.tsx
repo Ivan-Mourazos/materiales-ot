@@ -199,21 +199,6 @@ export function DraftsView({
           >
             <RefreshCw size={16} className={isLoading ? 'spin' : ''} />
           </button>
-
-          <button
-            className="button button-primary"
-            type="button"
-            onClick={onSaveCurrentAsDraft}
-            disabled={!hasActiveContent}
-            title={
-              hasActiveContent
-                ? 'Guardar la asignación actual abierta como un nuevo borrador'
-                : 'Añade materiales o un número de pedido en Asignaciones para guardar un borrador'
-            }
-          >
-            <Plus size={16} aria-hidden="true" />
-            Guardar asignación actual como borrador
-          </button>
         </div>
       </div>
 

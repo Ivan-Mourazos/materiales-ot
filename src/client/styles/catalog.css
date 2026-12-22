@@ -300,7 +300,7 @@
   letter-spacing: 0.01em;
 }
 
-.catalog-reference span {
+.catalog-reference span:not(.article-thumb) {
   display: block;
   margin-top: 3px;
   color: var(--ink-3);

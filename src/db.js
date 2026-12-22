@@ -578,6 +578,23 @@ async function loadArticles() {
   return result.recordset;
 }
 
+async function loadUsage() {
+  const pool = await getPool();
+  const request = pool.request();
+  request.input('company', sql.VarChar(10), config.db.company);
+  const result = await request.query(`
+    SELECT a.CodArticle AS code, COUNT(*) AS uses
+    FROM dbo.CPRImputationMaterialMO i
+    JOIN dbo.STKArticle a
+      ON a.IDArticle = i.IDArticle AND a.CodCompany = i.CodCompany
+    WHERE i.CodCompany = @company
+      AND i.ImputationDate >= DATEADD(month, -12, GETDATE())
+      AND i.ImputationDate <= GETDATE()
+    GROUP BY a.CodArticle;
+  `);
+  return result.recordset;
+}
+
 async function loadStock() {
   const pool = await getPool();
   const request = pool.request();
@@ -605,6 +622,7 @@ async function loadStock() {
 const articleIndex = createArticleIndex({
   loadArticles,
   loadStock,
+  loadUsage,
   onError: (error) => console.warn('No se pudo refrescar el índice de artículos:', error.message)
 });
 

@@ -1,8 +1,9 @@
 import { useId, useState } from 'react';
-import { ChevronDown, Copy, Edit2, FileDown, Layers, Play, Trash2 } from 'lucide-react';
+import { ChevronDown, Copy, Edit2, FileDown, Layers, Play, Scale, Trash2 } from 'lucide-react';
 import type { AssignmentModel } from '../../types';
 import { authorText, formatDisplayText, formatNumber, historyDateFormat } from '../../utils';
 import { countMissingQuantities, hasQuantity } from '../../quantities';
+import { MoreMenu } from '../common/MoreMenu';
 import { printMaterialList } from '../../printMaterialList';
 
 function exportModelPdf(model: AssignmentModel) {
@@ -79,7 +80,10 @@ export function ModelCard({
         </button>
 
         <div className="model-actions-bar">
-          <button className="button button-ghost-sm" type="button" onClick={() => onCompareModel(model)}>Comparar con pedidos reales</button>
+          <button className="button button-muted model-compare-button" type="button" onClick={() => onCompareModel(model)}>
+            <Scale aria-hidden="true" />
+            Comparar con pedidos reales
+          </button>
           <button
             className="button button-primary model-use-button"
             type="button"
@@ -89,33 +93,14 @@ export function ModelCard({
             <Play aria-hidden="true" />
             Usar modelo
           </button>
-          <button
-            className="icon-button"
-            type="button"
-            onClick={() => onEditModel(model)}
-            title="Editar modelo y partes"
-            aria-label={`Editar ${model.name}`}
-          >
-            <Edit2 aria-hidden="true" />
-          </button>
-          <button
-            className="icon-button"
-            type="button"
-            onClick={() => onDuplicateModel(model)}
-            title="Duplicar como nuevo modelo"
-            aria-label={`Duplicar ${model.name}`}
-          >
-            <Copy aria-hidden="true" />
-          </button>
-          <button
-            className="icon-button danger"
-            type="button"
-            onClick={() => onDeleteModel(model.id, model.name)}
-            title="Eliminar modelo"
-            aria-label={`Eliminar ${model.name}`}
-          >
-            <Trash2 aria-hidden="true" />
-          </button>
+          <MoreMenu
+            label={`Más acciones de ${model.name}`}
+            actions={[
+              { label: 'Editar modelo', icon: <Edit2 aria-hidden="true" />, onSelect: () => onEditModel(model) },
+              { label: 'Duplicar', icon: <Copy aria-hidden="true" />, onSelect: () => onDuplicateModel(model) },
+              { label: 'Eliminar modelo', icon: <Trash2 aria-hidden="true" />, onSelect: () => onDeleteModel(model.id, model.name), danger: true }
+            ]}
+          />
         </div>
       </div>
 

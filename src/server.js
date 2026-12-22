@@ -80,7 +80,7 @@ app.get('/api/health', async (_req, res, next) => {
 
 app.get('/api/history', async (req, res, next) => {
   try {
-    res.json({ entries: await listHistory(req.query.limit) });
+    res.json(await listHistory(req.query));
   } catch (error) {
     next(error);
   }

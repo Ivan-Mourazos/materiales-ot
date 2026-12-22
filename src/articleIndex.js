@@ -57,6 +57,12 @@ function buildMaster(rows) {
   return { byCode, catalog };
 }
 
+function orderByUsage(master, usage) {
+  // La ordenación estable conserva el orden por código en los empates.
+  master.byUsage = master.byCode.slice().sort((a, b) => a.blocked - b.blocked ||
+    (usage.get(b.code.trim()) ?? 0) - (usage.get(a.code.trim()) ?? 0));
+}
+
 function buildStock(rows) {
   const stock = new Map();
   for (const { idArticle, warehouseCode, warehouse, series, quantity } of rows) {
@@ -118,7 +124,8 @@ function select(master, stock, time, q, options, listing) {
   const limit = listing ? bound(options.limit ?? 100, 600) : bound(options.limit ?? 25, 100);
   const buckets = [];
   let total = 0;
-  for (const entry of listing ? master.catalog : master.byCode) {
+  const entries = listing ? (!q && master.byUsage) || master.catalog : master.byCode;
+  for (const entry of entries) {
     if (listing && ((family && family !== entry.family) || (subfamily && subfamily !== entry.subfamily) ||
       (unit && unit !== entry.unit) || (section && section !== entry.productionSection))) continue;
     if (!matches(entry, q, tokens, stock)) continue;
@@ -208,15 +215,37 @@ function cache(load, build, soft, hard, keepExpired, now, retryMs, onError) {
 }
 
 export function createArticleIndex({
-  loadArticles, loadStock, now = Date.now,
+  loadArticles, loadStock, loadUsage, now = Date.now,
   masterSoftMs = 5 * 60_000, masterHardMs = 30 * 60_000,
   stockSoftMs = 60_000, stockHardMs = 3 * 60_000,
   missRefreshMs = 30_000, retryMs = 30_000, onError = () => {}
 }) {
-  const master = cache(loadArticles, buildMaster, masterSoftMs, masterHardMs, true, now, retryMs, onError);
+  let latestMaster;
+  let usage;
+  let nextUsageAt = -Infinity;
+  const master = cache(loadArticles, rows => {
+    latestMaster = buildMaster(rows);
+    if (usage) orderByUsage(latestMaster, usage);
+    return latestMaster;
+  }, masterSoftMs, masterHardMs, true, now, retryMs, onError);
   const stock = cache(loadStock, buildStock, stockSoftMs, stockHardMs, false, now, retryMs, onError);
 
+  function refreshUsage() {
+    if (!loadUsage || now() < nextUsageAt) return;
+    nextUsageAt = Infinity;
+    Promise.resolve().then(loadUsage).then(rows => {
+      usage = new Map(rows.map(({ code, uses }) => [clean(code), Number(uses)]));
+      if (latestMaster) orderByUsage(latestMaster, usage);
+      nextUsageAt = now() + 12 * 60 * 60_000;
+    }).catch(error => {
+      // Si ya había un orden por uso, se conserva: sigue siendo mejor que el alfabético.
+      nextUsageAt = now() + 5 * 60_000;
+      return onError(error);
+    }).catch(() => {});
+  }
+
   async function lookup(options, listing) {
+    refreshUsage();
     const q = clean(options.query);
     const [snapshot, inventory] = await Promise.all([
       master.read(),
@@ -255,6 +284,9 @@ export function createArticleIndex({
     async search(options = {}) { return (await lookup(options, false)).articles; },
     list: (options = {}) => lookup(options, true),
     filters,
-    async warm() { await Promise.allSettled([master.read(true), stock.read(true)]); }
+    async warm() {
+      refreshUsage();
+      await Promise.allSettled([master.read(true), stock.read(true)]);
+    }
   };
 }

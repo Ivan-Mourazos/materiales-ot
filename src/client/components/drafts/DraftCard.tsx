@@ -12,6 +12,7 @@ import {
 import type { OrderDraft } from '../../types';
 import { authorText, formatDisplayText, formatNumber, historyDateFormat } from '../../utils';
 import { countMissingQuantities, hasQuantity, sumQuantities } from '../../quantities';
+import { MoreMenu } from '../common/MoreMenu';
 import { printMaterialList } from '../../printMaterialList';
 
 function exportDraftPdf(draft: OrderDraft) {
@@ -115,45 +116,15 @@ export function DraftCard({
             Continuar pedido
           </button>
 
-          <button
-            className="icon-button"
-            type="button"
-            onClick={() => onConvertToModel(draft)}
-            title="Guardar este borrador como plantilla de Modelo en la biblioteca"
-            aria-label={`Guardar ${draft.name} como modelo`}
-          >
-            <BookmarkPlus aria-hidden="true" />
-          </button>
-
-          <button
-            className="icon-button"
-            type="button"
-            onClick={() => onEditDraft(draft)}
-            title="Editar nombre y notas del borrador"
-            aria-label={`Editar ${draft.name}`}
-          >
-            <Edit2 aria-hidden="true" />
-          </button>
-
-          <button
-            className="icon-button"
-            type="button"
-            onClick={() => onDuplicateDraft(draft)}
-            title="Duplicar como nuevo borrador"
-            aria-label={`Duplicar ${draft.name}`}
-          >
-            <Copy aria-hidden="true" />
-          </button>
-
-          <button
-            className="icon-button danger"
-            type="button"
-            onClick={() => onDeleteDraft(draft.id, draft.name)}
-            title="Eliminar borrador"
-            aria-label={`Eliminar ${draft.name}`}
-          >
-            <Trash2 aria-hidden="true" />
-          </button>
+          <MoreMenu
+            label={`Más acciones de ${draft.name}`}
+            actions={[
+              { label: 'Editar nombre y notas', icon: <Edit2 aria-hidden="true" />, onSelect: () => onEditDraft(draft) },
+              { label: 'Duplicar', icon: <Copy aria-hidden="true" />, onSelect: () => onDuplicateDraft(draft) },
+              { label: 'Guardar como modelo', icon: <BookmarkPlus aria-hidden="true" />, onSelect: () => onConvertToModel(draft) },
+              { label: 'Eliminar borrador', icon: <Trash2 aria-hidden="true" />, onSelect: () => onDeleteDraft(draft.id, draft.name), danger: true }
+            ]}
+          />
         </div>
       </div>
 

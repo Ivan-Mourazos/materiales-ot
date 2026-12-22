@@ -27,7 +27,7 @@
   background: var(--chip-bg);
   border: 1px solid var(--control-border);
   border-radius: var(--radius-s);
-  padding: 8px 14px;
+  padding: 3px 6px 3px 14px;
   box-shadow: var(--chip-shadow);
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
@@ -51,6 +51,12 @@
   font-size: 14px;
   color: var(--ink);
   outline: none;
+}
+
+/* La «✕» del navegador sobra: la caja ya tiene la suya */
+.drafts-search-box input::-webkit-search-cancel-button,
+.models-search-box input::-webkit-search-cancel-button {
+  display: none;
 }
 
 .drafts-header-actions {
@@ -444,4 +450,74 @@
     border-top: 1px solid var(--border);
     padding-top: 10px;
   }
+}
+
+/* ── Menú «⋯» con las acciones secundarias de una fila (common/MoreMenu.tsx) ── */
+.more-menu {
+  inset: auto;
+  min-width: 210px;
+  margin: 6px 0;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-2);
+}
+
+@supports (position-area: block-end) {
+  .more-menu {
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
+
+@supports not (position-area: block-end) {
+  .more-menu {
+    position: fixed;
+    margin: 0;
+  }
+}
+
+.more-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  border: 0;
+  border-radius: var(--radius-s);
+  padding: 6px 10px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+}
+
+.more-menu button:is(:hover, :focus) {
+  background: var(--surface-2);
+  outline: none;
+}
+
+.more-menu button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.more-menu svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--ink-3);
+}
+
+.more-menu .danger,
+.more-menu .danger svg {
+  color: var(--danger-ink);
+}
+
+.more-menu-trigger[aria-expanded='true'] {
+  background: var(--surface-2);
 }

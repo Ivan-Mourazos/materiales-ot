@@ -99,7 +99,13 @@ export function SummaryPanel({
         </p>
       )}
 
-      <button className="button button-primary panel-generate" type="button" onClick={onSave} disabled={isSavingToNetwork}>
+      <button
+        className="button button-primary panel-generate"
+        type="button"
+        onClick={onSave}
+        disabled={isSavingToNetwork || totals.lines === 0}
+        title={totals.lines === 0 ? 'Añade algún material para generar la asignación' : undefined}
+      >
         {isSavingToNetwork ? <Loader2 className="spin" aria-hidden="true" /> : <Save aria-hidden="true" />}
         {isSavingToNetwork ? 'Generando…' : 'Generar asignación'}
       </button>

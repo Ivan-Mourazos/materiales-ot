@@ -222,15 +222,7 @@ export function ModelsView({
   }
 
   return (
-    <section className="models-view view" aria-labelledby="models-title">
-      <header className="models-intro">
-        <div>
-          <span className="section-eyebrow">Biblioteca de materiales</span>
-          <h2 id="models-title">Modelos reutilizables</h2>
-          <p>Prepara las partes una vez. Elige un modelo y convierte sus materiales en una nueva asignación.</p>
-        </div>
-        <span className="library-count" aria-live="polite">{models.length} {models.length === 1 ? 'modelo' : 'modelos'}</span>
-      </header>
+    <section className="models-view view" aria-label="Modelos">
       <div className="models-header-bar">
         <div className="models-search-box">
           <Search aria-hidden="true" />
@@ -258,7 +250,7 @@ export function ModelsView({
         </button>
       </div>
 
-      {!isLoading && !loadError && hasCategories && (
+      {!isLoading && !loadError && allGroups.length > 1 && (
         <div className="category-pills" role="group" aria-label="Filtrar por categoría">
           <button
             type="button"
@@ -282,7 +274,11 @@ export function ModelsView({
         </div>
       )}
 
-      <div className="models-results-label" role="status">{!isLoading && !loadError && `${shownCount} ${shownCount === 1 ? 'modelo disponible' : 'modelos disponibles'}${searchQuery ? ` para “${searchQuery}”` : ' · despliega un modelo para consultar sus materiales'}`}</div>
+      {searchQuery && !isLoading && !loadError && shownCount > 0 && (
+        <div className="models-results-label" role="status">
+          {shownCount === 1 ? '1 modelo' : `${shownCount} modelos`} para “{searchQuery}”
+        </div>
+      )}
 
       {isLoading ? (
         <div className="history-empty">

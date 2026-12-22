@@ -239,8 +239,7 @@
 }
 
 /* ── Pastillas y contadores: `glass-chip`, la elegida `glass-chip-activo` ── */
-.category-pill,
-.library-count {
+.category-pill {
   background: var(--chip-bg);
   border-color: var(--control-border);
   border-radius: var(--radius-s);

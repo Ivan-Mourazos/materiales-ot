@@ -172,13 +172,13 @@ html[data-estilo='hero'] .quantity-cell-input:focus:hover {
 }
 
 /* ── Botones: píldoras sin borde. Principal macizo en dorado; secundarios grises ── */
-html[data-estilo='hero'] :is(.button, .row-add-button, .draft-resume-button, .icon-button, .estado-chip, .cabecera-modo, .category-pill, .library-count) {
+html[data-estilo='hero'] :is(.button, .row-add-button, .draft-resume-button, .icon-button, .estado-chip, .cabecera-modo, .category-pill) {
   border-color: transparent;
   border-radius: 999px;
   box-shadow: none;
   transition: transform 200ms cubic-bezier(0.2, 0, 0, 1), background-color 120ms ease, color 120ms ease, box-shadow 150ms ease;
 }
-html[data-estilo='hero'] :is(.button-muted, .button-ghost, .icon-button, .estado-chip, .cabecera-modo, .category-pill, .library-count) {
+html[data-estilo='hero'] :is(.button-muted, .button-ghost, .icon-button, .estado-chip, .cabecera-modo, .category-pill) {
   background: var(--hero-relleno);
 }
 html[data-estilo='hero'] .button-muted { color: var(--text); }
@@ -188,15 +188,25 @@ html[data-estilo='hero'] :is(.button-muted, .button-ghost, .icon-button, .cabece
   box-shadow: none;
   transform: none;
 }
-html[data-estilo='hero'] :is(.button-primary, .button-secondary, .row-add-button, .draft-resume-button) {
+html[data-estilo='hero'] :is(.button-primary, .button-secondary, .draft-resume-button) {
   background: var(--color-brand-400);
   color: var(--on-accent);
 }
-html[data-estilo='hero'] :is(.button-primary, .button-secondary, .row-add-button, .draft-resume-button):hover:not(:disabled) {
+html[data-estilo='hero'] :is(.button-primary, .button-secondary, .draft-resume-button):hover:not(:disabled) {
   background: var(--color-brand-500);
   border-color: transparent;
   box-shadow: none;
   transform: none;
+}
+/* «Añadir» se repite en cada fila: suave, y macizo solo en la fila en la que estás */
+html[data-estilo='hero'] .row-add-button {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+html[data-estilo='hero'] :is(tr:hover, tr:focus-within) .row-add-button,
+html[data-estilo='hero'] .row-add-button:hover {
+  background: var(--color-brand-400);
+  color: var(--on-accent);
 }
 html[data-estilo='hero'] .button-danger:hover:not(:disabled) {
   box-shadow: none;

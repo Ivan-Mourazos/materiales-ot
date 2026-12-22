@@ -180,6 +180,7 @@ export function ArticleCatalog({
         <div className="catalog-toggles-row">
           <span className="catalog-count" role="status">
             {total === 1 ? '1 artículo' : `${formatNumber(total)} artículos`}
+            {!filters.q.trim() && total > 1 && ' · los más usados primero'}
           </span>
           <div className="catalog-actions">
             {activeFilterCount > 0 && (
